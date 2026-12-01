@@ -1,0 +1,2400 @@
+{
+  "meta": {
+    "tampVersion": "0.9.1",
+    "scenarioCount": 12,
+    "runAt": "2026-12-01T17:00:35.385Z",
+    "mode": "dry"
+  },
+  "rows": [
+    {
+      "configId": "preset:conservative",
+      "label": "Conservative",
+      "kind": "preset",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "dedup",
+        "diff"
+      ],
+      "lossy": false,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 13371,
+          "originalTokens": 7000,
+          "compressedTokens": 4682,
+          "savings": 0.27724324324324323
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 6814,
+          "originalTokens": 3695,
+          "compressedTokens": 2603,
+          "savings": 0.24964210989979074
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 25.74,
+        "tokenSavingsPct": 28.22,
+        "originalBytes": 4806,
+        "compressedBytes": 3569,
+        "originalTokens": 1795,
+        "compressedTokens": 1288,
+        "quality": null
+      }
+    },
+    {
+      "configId": "preset:balanced",
+      "label": "Balanced",
+      "kind": "preset",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.92,
+        "tokenSavingsPct": 45.12,
+        "originalBytes": 4806,
+        "compressedBytes": 2743,
+        "originalTokens": 1795,
+        "compressedTokens": 985,
+        "quality": null
+      }
+    },
+    {
+      "configId": "preset:aggressive",
+      "label": "Aggressive",
+      "kind": "preset",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "preset:recommended",
+      "label": "Recommended",
+      "kind": "preset",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "v0.5-baseline",
+      "label": "v0.5 whitelist",
+      "kind": "baseline",
+      "stages": [
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "prune"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 1017,
+          "originalTokens": 375,
+          "compressedTokens": 330,
+          "savings": 0.08625336927223715
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.72,
+        "tokenSavingsPct": 44.9,
+        "originalBytes": 4806,
+        "compressedBytes": 2753,
+        "originalTokens": 1795,
+        "compressedTokens": 989,
+        "quality": null
+      }
+    },
+    {
+      "configId": "loo:cmd-strip",
+      "label": "aggressive minus cmd-strip",
+      "kind": "loo",
+      "stages": [
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 1017,
+          "originalTokens": 375,
+          "compressedTokens": 330,
+          "savings": 0.08625336927223715
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.76,
+        "tokenSavingsPct": 44.95,
+        "originalBytes": 4806,
+        "compressedBytes": 2751,
+        "originalTokens": 1795,
+        "compressedTokens": 988,
+        "quality": null
+      }
+    },
+    {
+      "configId": "loo:read-diff",
+      "label": "aggressive minus read-diff",
+      "kind": "loo",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "loo:br-cache",
+      "label": "aggressive minus br-cache",
+      "kind": "loo",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "loo:disclosure",
+      "label": "aggressive minus disclosure",
+      "kind": "loo",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "loo:bm25-trim",
+      "label": "aggressive minus bm25-trim",
+      "kind": "loo",
+      "stages": [
+        "cmd-strip",
+        "minify",
+        "toon",
+        "strip-lines",
+        "whitespace",
+        "llmlingua",
+        "dedup",
+        "diff",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L1",
+      "label": "Ladder L1",
+      "kind": "ladder",
+      "stages": [
+        "minify"
+      ],
+      "lossy": false,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 866,
+          "originalTokens": 358,
+          "compressedTokens": 264,
+          "savings": 0.1313941825476429
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 13371,
+          "originalTokens": 7000,
+          "compressedTokens": 4682,
+          "savings": 0.27724324324324323
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 6946,
+          "originalTokens": 3672,
+          "compressedTokens": 2219,
+          "savings": 0.23653550230819964
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1105,
+          "originalTokens": 541,
+          "compressedTokens": 333,
+          "savings": 0.24211248285322362
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1486,
+          "originalTokens": 523,
+          "compressedTokens": 523,
+          "savings": 0
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 1113,
+          "originalTokens": 375,
+          "compressedTokens": 375,
+          "savings": 0
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6665,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.01419908297589112
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 6814,
+          "originalTokens": 3695,
+          "compressedTokens": 2603,
+          "savings": 0.24964210989979074
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1379,
+          "originalTokens": 541,
+          "compressedTokens": 475,
+          "savings": 0.06062670299727524
+        }
+      ],
+      "avg": {
+        "savingsPct": 18.84,
+        "tokenSavingsPct": 25.93,
+        "originalBytes": 4806,
+        "compressedBytes": 3900,
+        "originalTokens": 1795,
+        "compressedTokens": 1330,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L2",
+      "label": "Ladder L2",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines"
+      ],
+      "lossy": false,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 866,
+          "originalTokens": 358,
+          "compressedTokens": 264,
+          "savings": 0.1313941825476429
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 13371,
+          "originalTokens": 7000,
+          "compressedTokens": 4682,
+          "savings": 0.27724324324324323
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 6946,
+          "originalTokens": 3672,
+          "compressedTokens": 2219,
+          "savings": 0.23653550230819964
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1105,
+          "originalTokens": 541,
+          "compressedTokens": 333,
+          "savings": 0.24211248285322362
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 1017,
+          "originalTokens": 375,
+          "compressedTokens": 330,
+          "savings": 0.08625336927223715
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6665,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.01419908297589112
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 6814,
+          "originalTokens": 3695,
+          "compressedTokens": 2603,
+          "savings": 0.24964210989979074
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1379,
+          "originalTokens": 541,
+          "compressedTokens": 475,
+          "savings": 0.06062670299727524
+        }
+      ],
+      "avg": {
+        "savingsPct": 19.37,
+        "tokenSavingsPct": 26.5,
+        "originalBytes": 4806,
+        "compressedBytes": 3875,
+        "originalTokens": 1795,
+        "compressedTokens": 1319,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L3",
+      "label": "Ladder L3",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip"
+      ],
+      "lossy": false,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 866,
+          "originalTokens": 358,
+          "compressedTokens": 264,
+          "savings": 0.1313941825476429
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 13371,
+          "originalTokens": 7000,
+          "compressedTokens": 4682,
+          "savings": 0.27724324324324323
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 6946,
+          "originalTokens": 3672,
+          "compressedTokens": 2219,
+          "savings": 0.23653550230819964
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1105,
+          "originalTokens": 541,
+          "compressedTokens": 333,
+          "savings": 0.24211248285322362
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6665,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.01419908297589112
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 6814,
+          "originalTokens": 3695,
+          "compressedTokens": 2603,
+          "savings": 0.24964210989979074
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1379,
+          "originalTokens": 541,
+          "compressedTokens": 475,
+          "savings": 0.06062670299727524
+        }
+      ],
+      "avg": {
+        "savingsPct": 19.57,
+        "tokenSavingsPct": 26.72,
+        "originalBytes": 4806,
+        "compressedBytes": 3865,
+        "originalTokens": 1795,
+        "compressedTokens": 1315,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L4",
+      "label": "Ladder L4",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff"
+      ],
+      "lossy": false,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 13371,
+          "originalTokens": 7000,
+          "compressedTokens": 4682,
+          "savings": 0.27724324324324323
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 6814,
+          "originalTokens": 3695,
+          "compressedTokens": 2603,
+          "savings": 0.24964210989979074
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 25.74,
+        "tokenSavingsPct": 28.22,
+        "originalBytes": 4806,
+        "compressedBytes": 3569,
+        "originalTokens": 1795,
+        "compressedTokens": 1288,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L5",
+      "label": "Ladder L5",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff",
+        "llmlingua",
+        "read-diff",
+        "prune"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1276,
+          "originalTokens": 523,
+          "compressedTokens": 444,
+          "savings": 0.1413189771197847
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.92,
+        "tokenSavingsPct": 45.12,
+        "originalBytes": 4806,
+        "compressedBytes": 2743,
+        "originalTokens": 1795,
+        "compressedTokens": 985,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L6",
+      "label": "Ladder L6",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff",
+        "llmlingua",
+        "read-diff",
+        "prune",
+        "strip-comments"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L7",
+      "label": "Ladder L7",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff",
+        "llmlingua",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L8",
+      "label": "Ladder L8",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff",
+        "llmlingua",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    },
+    {
+      "configId": "L9",
+      "label": "Ladder L9",
+      "kind": "ladder",
+      "stages": [
+        "minify",
+        "whitespace",
+        "strip-lines",
+        "cmd-strip",
+        "toon",
+        "dedup",
+        "diff",
+        "llmlingua",
+        "read-diff",
+        "prune",
+        "strip-comments",
+        "textpress",
+        "br-cache",
+        "disclosure",
+        "bm25-trim",
+        "graph",
+        "foundation-models"
+      ],
+      "lossy": true,
+      "perScenario": [
+        {
+          "scenarioId": "small-json",
+          "originalBytes": 997,
+          "compressedBytes": 785,
+          "originalTokens": 358,
+          "compressedTokens": 284,
+          "savings": 0.21263791374122365
+        },
+        {
+          "scenarioId": "large-json",
+          "originalBytes": 18500,
+          "compressedBytes": 7431,
+          "originalTokens": 7000,
+          "compressedTokens": 2612,
+          "savings": 0.5983243243243244
+        },
+        {
+          "scenarioId": "tabular-data",
+          "originalBytes": 9098,
+          "compressedBytes": 3637,
+          "originalTokens": 3672,
+          "compressedTokens": 1828,
+          "savings": 0.6002418113871181
+        },
+        {
+          "scenarioId": "source-code",
+          "originalBytes": 3555,
+          "compressedBytes": 3555,
+          "originalTokens": 1104,
+          "compressedTokens": 1104,
+          "savings": 0
+        },
+        {
+          "scenarioId": "multi-turn",
+          "originalBytes": 3509,
+          "compressedBytes": 2862,
+          "originalTokens": 1124,
+          "compressedTokens": 830,
+          "savings": 0.18438301510401822
+        },
+        {
+          "scenarioId": "line-numbered",
+          "originalBytes": 1458,
+          "compressedBytes": 1043,
+          "originalTokens": 541,
+          "compressedTokens": 366,
+          "savings": 0.28463648834019206
+        },
+        {
+          "scenarioId": "error-result",
+          "originalBytes": 640,
+          "compressedBytes": 640,
+          "originalTokens": 202,
+          "compressedTokens": 202,
+          "savings": 0
+        },
+        {
+          "scenarioId": "line-numbered-source",
+          "originalBytes": 1486,
+          "compressedBytes": 1250,
+          "originalTokens": 523,
+          "compressedTokens": 434,
+          "savings": 0.15881561238223418
+        },
+        {
+          "scenarioId": "whitespace-heavy",
+          "originalBytes": 1113,
+          "compressedBytes": 903,
+          "originalTokens": 375,
+          "compressedTokens": 284,
+          "savings": 0.18867924528301883
+        },
+        {
+          "scenarioId": "all-message-multi-turn",
+          "originalBytes": 6761,
+          "compressedBytes": 6612,
+          "originalTokens": 2403,
+          "compressedTokens": 2344,
+          "savings": 0.022038160035497745
+        },
+        {
+          "scenarioId": "lockfile",
+          "originalBytes": 9081,
+          "compressedBytes": 2850,
+          "originalTokens": 3695,
+          "compressedTokens": 1035,
+          "savings": 0.6861579121242154
+        },
+        {
+          "scenarioId": "duplicate-read",
+          "originalBytes": 1468,
+          "compressedBytes": 1324,
+          "originalTokens": 541,
+          "compressedTokens": 488,
+          "savings": 0.09809264305177112
+        }
+      ],
+      "avg": {
+        "savingsPct": 42.96,
+        "tokenSavingsPct": 45.16,
+        "originalBytes": 4806,
+        "compressedBytes": 2741,
+        "originalTokens": 1795,
+        "compressedTokens": 984,
+        "quality": null
+      }
+    }
+  ]
+}

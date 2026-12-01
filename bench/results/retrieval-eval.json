@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "tampVersion": "0.9.1",
+    "runAt": "2026-12-01T17:00:50.162Z",
+    "fixtureCount": 15,
+    "budgetTokens": 4096,
+    "mode": "offline"
+  },
+  "summary": {
+    "ndcgBefore": 0.441,
+    "ndcgAfter": 0.931,
+    "recallBeforePct": 46.7,
+    "recallAfterPct": 100,
+    "definitionSurvivalPct": 100,
+    "pass": true
+  },
+  "fixtures": [
+    {
+      "id": "camel-definition",
+      "path": "src/config.js",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "snake-definition",
+      "path": "src/config.py",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "pascal-class",
+      "path": "src/store.ts",
+      "ndcgBefore": 0.92,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "acronym-method",
+      "path": "src/net.ts",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "interface-type",
+      "path": "src/types.ts",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "go-func",
+      "path": "internal/server.go",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "rust-fn",
+      "path": "src/lib.rs",
+      "ndcgBefore": 0.693,
+      "ndcgAfter": 0.877,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "nested-method",
+      "path": "src/cache.js",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "const-arrow",
+      "path": "src/auth.js",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "error-string",
+      "path": "src/upload.js",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "config-key",
+      "path": "src/settings.js",
+      "ndcgBefore": 0,
+      "ndcgAfter": 1,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "comment-vs-code",
+      "path": "src/queue.js",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.92,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "definition-vs-callsite",
+      "path": "src/index.js",
+      "ndcgBefore": 0,
+      "ndcgAfter": 0.651,
+      "recallBeforePct": 0,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "multi-term",
+      "path": "src/stream.js",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    },
+    {
+      "id": "dotted-path",
+      "path": "src/user.js",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1,
+      "recallBeforePct": 100,
+      "recallAfterPct": 100,
+      "definitionSurvivalPct": 100
+    }
+  ]
+}

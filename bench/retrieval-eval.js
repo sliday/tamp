@@ -17,6 +17,10 @@
 // Usage: node bench/retrieval-eval.js
 
 import { bm25Scores, rerankScores, tokenize, trimLinesByRelevance } from '../lib/bm25.js'
+import { VERSION } from '../metadata.js'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // The tokenizer as it shipped before subtoken expansion. Kept here rather than
 // in lib/ so the comparison stays reproducible after lib/bm25.js moves on.
@@ -382,6 +386,38 @@ if (ndcgBelowFloor.length > 0) {
 }
 
 console.log(`\ndefinition survival at 4096-token budget: ${pct(defRecall)}`)
+if (process.argv.includes('--write')) {
+  const __dirname = dirname(fileURLToPath(import.meta.url))
+  const resultsDir = join(__dirname, 'results')
+  mkdirSync(resultsDir, { recursive: true })
+  const payload = {
+    meta: {
+      tampVersion: VERSION,
+      runAt: new Date().toISOString(),
+      fixtureCount: FIXTURES.length,
+      budgetTokens: 4096,
+      mode: 'offline',
+    },
+    summary: {
+      ndcgBefore: Number(meanBeforeNdcg.toFixed(3)),
+      ndcgAfter: Number(meanAfterNdcg.toFixed(3)),
+      recallBeforePct: Number((mean(before.map(r => r.recall)) * 100).toFixed(1)),
+      recallAfterPct: Number((mean(after.map(r => r.recall)) * 100).toFixed(1)),
+      definitionSurvivalPct: Number((defRecall * 100).toFixed(1)),
+      pass: failures.length === 0,
+    },
+    fixtures: FIXTURES.map((f, i) => ({
+      id: f.id,
+      path: f.path,
+      ndcgBefore: Number(before[i].ndcg.toFixed(3)),
+      ndcgAfter: Number(after[i].ndcg.toFixed(3)),
+      recallBeforePct: Number((before[i].recall * 100).toFixed(1)),
+      recallAfterPct: Number((after[i].recall * 100).toFixed(1)),
+      definitionSurvivalPct: Number((after[i].defRecall * 100).toFixed(1)),
+    })),
+  }
+  writeFileSync(join(resultsDir, 'retrieval-eval.json'), JSON.stringify(payload, null, 2) + '\n')
+}
 if (failures.length > 0) {
   console.error('\nFAIL')
   for (const f of failures) console.error(`  - ${f}`)

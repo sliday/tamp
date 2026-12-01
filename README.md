@@ -429,26 +429,29 @@ Inside Claude Code, run `/tamp:status`.
 
 Claude Code sends full conversation history on every API call. Tool results accumulate — files, listings, outputs — all re-sent as input tokens.
 
-**With 52.6% average input compression:** Save $0.19–$0.32 per 200-request session (Sonnet/Opus 4.6). Max subscribers get 47% more requests from fixed budgets. See [whitepaper PDF](site/whitepaper.pdf) for full benchmarks.
+**With 52.6% average input compression:** Save $0.19–$0.32 per 200-request session (Sonnet/Opus 4.6). Max subscribers get 47% more requests from fixed budgets. See the [v0.9.1 whitepaper PDF](site/whitepaper.pdf) ([web summary](https://tamp.dev/whitepaper-latest)) for full benchmarks.
 
-**Output compression (new):** Task-type-aware rules reduce output tokens by 65-75% on safe tasks (env vars, typos, docs) while preserving full output for dangerous tasks (security, debugging). Inspired by [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman).
+**Output compression:** Task-type-aware rules reduce output tokens by 65-75% on safe tasks (env vars, typos, docs) while preserving full output for dangerous tasks (security, debugging). Inspired by [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman).
 
-**Combined impact:** With new Caveman-integrated features, Tamp achieves 60-70% total token savings (input + output) in balanced mode.
+**Combined impact:** With Caveman-integrated features, Tamp achieves 60-70% total token savings (input + output) in balanced mode. In the 14-iteration autoresearch fact-retention study, `TAMP_COMPRESSION_PRESET=recommended` paired with `TAMP_MIN_SIZE=1024` reached **79.95% token savings** (62.92% local-only) at **20/20** QA retention.
 
-### Did v0.8 headline % improve over v0.5?
+### Benchmarks & Whitepaper (v0.9.1)
 
-Short answer: **not much on the micro-benchmark, a lot on real sessions.**
+Three complementary harnesses measure Tamp honestly:
 
-On the short single-request fixtures in `bench/`, the headline percentage barely moves — v0.5 baseline lands at 45.1%, L5 (balanced) at 45.3%, L9 (max) at 45.4%. The fixtures are too small to exercise the new stages: they don't contain re-reads, don't cross the disclosure threshold (>32 KB tool_result bodies), don't include the noisy CLI streams `cmd-strip` targets, and fit entirely inside a single request so cross-request session dedup (`graph`) is a no-op.
+- **Live micro-fixture sweep (`bench/results/level-sweep.json`):** 100% quality across **216/216** live A/B tasks (45.34% bytes / 47.56% tokens at L5). On the synced v0.9.1 canonical ladder (`bench/results/level-sweep-dry.json`, offline), lossless L4 (`conservative`) saves 25.74% bytes / 28.22% tokens and L5 (`balanced`) saves 42.92% / 45.12% after tightening verbatim-critical guards. Because these 12 fixtures are single-turn and ≤18 KB, session-scoped stages (`read-diff`, `graph`, `br-cache`, `disclosure`, `stale-inputs`, `stale-images`) register 0% here and pay off in multi-turn sessions.
+- **Large-payload fact-retention study (`bench/recommend-eval.js`):** 9 scenarios (including 40–46 KB payloads) and 20 planted facts. `recommended` (`aggressive` minus `llmlingua`, `TAMP_MIN_SIZE=1024`) scores **79.95% savings at 20/20** (62.92% with no network backends).
+- **Offline `bm25-trim` retrieval eval (`bench/retrieval-eval.js`):** 15 multi-language source files trimmed to a 4,096-token budget. v0.9.1's subtoken + code-chunk ranker lifts mean `NDCG@10` from **0.441 → 0.931**, recall from **46.7% → 100.0%**, and preserves **100.0%** of target definitions.
 
-Where v0.8 actually pays off is **session-scoped work**, which is what coding agents do all day:
+Reproduce offline without API keys:
 
-- `read-diff` (L5) and `graph` (L9) eliminate the cost of re-reading the same file — a dominant pattern in multi-turn debugging sessions.
-- `disclosure` (L8) keeps `tool_result` payloads over 32 KB from burning input tokens a second time when the agent references them later.
-- `cmd-strip` (L3) removes per-command stdout noise (spinners, progress bars from `npm`, `pip`, `cargo`, `docker`) that the synthetic fixtures don't contain.
-- `br-cache` (L7) and `bm25-trim` (L8) shave long-tail content the fixtures don't exercise.
+```bash
+node bench/runner.js --sweep            # 19-config v0.9.1 dry sweep -> bench/results/level-sweep-dry.*
+node bench/retrieval-eval.js --write    # 15-fixture BM25 retrieval eval -> bench/results/retrieval-eval.json
+node bench/render.js                    # regenerate whitepaper HTML + PDF
+```
 
-The real win in v0.8 is **the level knob itself** — a zip-like 1–9 dial that lets you trade compression aggressiveness for risk without memorizing stage names. To reproduce the numbers above, run `node bench/runner.js --sweep` (set `OPENROUTER_API_KEY` for the live A/B pass).
+For live OpenRouter A/B runs, set `OPENROUTER_API_KEY` and pass `--live` (`node bench/runner.js --sweep --live`).
 
 ## Security
 

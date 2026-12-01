@@ -13,7 +13,8 @@ Tamp saves **52.6% of tokens** for coding agents like Claude Code, Codex CLI, op
 Tamp is a local HTTP proxy that sits between your coding agent and the upstream LLM API. It compresses request and response payloads using a 20-stage pipeline (default: `cmd-strip`, `minify`, `toon`, `prune`, `dedup`, `diff`, `read-diff`, `strip-lines`, `whitespace`, `llmlingua`; opt-in: `strip-comments`, `textpress`, `foundation-models`, `graph`, `br-cache`, `disclosure`, `bm25-trim`, `px-render`, `stale-images`, `stale-inputs`), replays compressed & redacted history byte-identically to preserve prompt caches, and streams back results with live cache-hit telemetry without the agent noticing.
 
 - No code changes — point `ANTHROPIC_BASE_URL` (or the equivalent for your agent) at `http://localhost:7778`.
-- Provider-agnostic — works with Anthropic, OpenAI Responses API, Gemini, and more.
+- Provider-agnostic — works with Anthropic, OpenAI Chat, OpenAI Responses (Codex), Gemini, and Kimi/Moonshot.
+- Verified across three benchmark harnesses (v0.9.1): 100% quality across 216 live A/B tasks, 79.95% token savings at 20/20 fact retention on the `recommended` preset (62.92% local-only), and 0.441 → 0.931 mean NDCG@10 (100% definition survival) on `bm25-trim` offline retrieval, backed by 1,094 automated tests.
 - Caveman-integrated presets deliver ~60-70% combined input+output savings (aggressive preset: 65-72%).
 
 ## Install
