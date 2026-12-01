@@ -1,0 +1,107 @@
+{
+  "task_id": "stale-images-multiprovider",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Anthropic parity: evictStaleImages and compressRequest(..., anthropic) preserve 100% of existing tool_result image eviction behavior, chars calculation, file_path/path/filePath/filename attribution, notice format, return shape, and all 10 existing tests unchanged.",
+      "status": "PASS",
+      "proof": [
+        "lib/stale-images.js preserves Anthropic tool_result image detection, sub.source.data.length chars counting, exact <tamp-stale-image> notice format, { evicted, chars } return contract, and checks file_path, path, filePath, filename in order.",
+        "All 10 pre-existing Anthropic tests in test/stale-images.test.js remain unmodified and pass alongside an explicit filename attribution test.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Inline base64 data-URI detection & external URL preservation: OpenAI Chat and Responses blocks are evictable iff image_url string or image_url.url string matches /^data:image\\/[^;,]+;base64,/i, chars equals payload length after comma, and external/non-image/non-base64/file_id/malformed URLs stay untouched and uncounted.",
+      "status": "PASS",
+      "proof": [
+        "lib/stale-images.js implements BASE64_IMAGE_DATA_URI_RE = /^data:image\\/[^;,]+;base64,/i, extractImageUrl (string and { url }), isEvictableDataUri, and dataUriPayloadLength (url.slice(url.indexOf(',') + 1).length).",
+        "test/stale-images.test.js verifies http/https, data:text/plain;base64,..., data:image/svg+xml,..., file_id-only input_image, and malformed/non-string URLs are untouched and excluded from turn counts.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "OpenAI Chat / Kimi / Moonshot eviction on body.messages[]: user and contiguous tool runs, type:'text' notice replacement, sibling/Kimi block preservation, assistant tool_calls[] path attribution with malformed JSON safety, and unattributed notice for user-attached images.",
+      "status": "PASS",
+      "proof": [
+        "lib/stale-images.js (evictMessages, buildMessagesPathIndex) groups contiguous role==='tool' runs (including interleaved text-only tool messages), breaks runs on non-tool messages, replaces evicted image_url blocks with { type: 'text', text: notice(...) }, and safely parses tool_calls[].function.arguments (JSON string or plain object).",
+        "test/stale-images.test.js verifies openai, kimi (preserving thinking/partial blocks), and moonshot via compressRequest plus contiguous tool grouping, user-attached images, all 4 path fields, and malformed JSON safety.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/test-integration.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "OpenAI Responses / Codex CLI eviction on body.input[]: contiguous function_call_output/custom_tool_call_output runs and user message items (with or without type:'message'), input_image/image_url detection, type:'input_text' replacement, and function_call/custom_tool_call path attribution with malformed JSON and freeform raw input safety.",
+      "status": "PASS",
+      "proof": [
+        "lib/stale-images.js (evictResponsesInput, buildResponsesPathIndex, isResponsesToolOutput, isResponsesUserMessage, isResponsesImageBlock) handles body.input[] when body.messages is not an array, groups contiguous tool outputs, breaks runs on other item types, replaces evicted blocks with { type: 'input_text', text: notice(...) }, and checks arguments then input safely.",
+        "test/stale-images.test.js verifies function_call_output, custom_tool_call_output, user messages with/without type, contiguous grouping, compat image_url, malformed JSON, and freeform raw custom_tool_call.input strings.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/test-integration.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Unified keepRecent + batchSize epoch batching across all supported providers preserving prompt-cache prefix byte-stability and non-mutation when evictCount <= 0.",
+      "status": "PASS",
+      "proof": [
+        "lib/stale-images.js (computeEvictCount) applies the identical keepRecent=2, batchSize=1 epoch quantization formula to both evictMessages and evictResponsesInput.",
+        "test/stale-images.test.js verifies batchSize=3 epoch prefix stability on Anthropic, OpenAI Chat, and OpenAI Responses.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "compress.js multi-provider wiring via STALE_IMAGES_PROVIDERS after provider.apply/memo persistence, keeping gemini and unknown/empty body shapes as safe no-ops.",
+      "status": "PASS",
+      "proof": [
+        "compress.js defines STALE_IMAGES_PROVIDERS = new Set(['anthropic', 'openai', 'openai-responses', 'kimi', 'moonshot']) and dispatches evictStaleImages via STALE_IMAGES_PROVIDERS.has(provider.name) after provider.apply and memo persistence.",
+        "test/stale-images.test.js verifies gemini via compressRequest returns staleImages: null without mutating body.contents, and evictStaleImages on null, undefined, {}, and { contents: [...] } returns { evicted: 0, chars: 0 } without mutation.",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/test-integration.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Deterministic test coverage in test/stale-images.test.js preserving all 10 existing tests, plus passing node --test test/stale-images.test.js, npm test, and node smoke.js.",
+      "status": "PASS",
+      "proof": [
+        "node --test test/stale-images.test.js: 24/24 pass across 9 suites (10 existing Anthropic tests untouched + 14 new tests).",
+        "node --test test/stale-images.test.js test/stale-inputs.test.js: 49/49 pass across 15 suites.",
+        "npm test: 1015/1015 pass across 234 suites and bench/retrieval-eval.js PASS.",
+        "node smoke.js: All checks passed!",
+        ".agent/tasks/stale-images-multiprovider/raw/build.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/lint.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt",
+        ".agent/tasks/stale-images-multiprovider/raw/test-integration.txt"
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "lib/stale-images.js",
+    "compress.js",
+    "test/stale-images.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check lib/stale-images.js compress.js test/stale-images.test.js",
+    "node --test test/stale-images.test.js",
+    "node --test test/stale-images.test.js test/stale-inputs.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --name-only",
+    "git diff --stat"
+  ],
+  "known_gaps": []
+}

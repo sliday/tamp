@@ -1,0 +1,40 @@
+$ node smoke.js
+
+tamp smoke test (proxy :49217 -> echo :49216)
+
+Test 1: JSON minification
+  PASS compressed (minify or toon)
+  PASS shorter than original
+  PASS shorter than or equal to minified
+  method: toon
+  savings: 234 -> 164 chars (-29.9%)
+
+Test 2: TOON encoding for tabular data
+  PASS TOON is shorter than minified
+  PASS TOON is shorter than original
+  savings: 480 -> 187 chars (-61.0%)
+
+Test 3: Cache-safe mode (only latest message compressed)
+  PASS historical tool_result unchanged (cache-safe)
+  PASS latest tool_result compressed
+
+Test 4: Error results skipped
+  PASS error content unchanged
+
+Test 5: Non-JSON text passthrough
+  PASS text content unchanged
+
+Test 6: GET passthrough
+  PASS status 200
+  PASS response body passed through
+
+────────────────────────────────────────
+All checks passed!
+
+Multi-provider compressRequest integration summary (from test/stale-images.test.js):
+- anthropic: 10 original tests pass (eviction, keepRecent=2, path notice, off-stage, counts, short session, text tool_result preservation, registration, lossy metadata, epoch batching batchSize=3)
+- openai: evicts older base64 image_url blocks with type:'text' notice, attributes path via tool_calls, preserves sibling text, enforces batchSize=3 prefix stability
+- kimi: evicts older base64 image_url blocks while preserving sibling thinking/partial/text blocks
+- moonshot: evicts older base64 image_url blocks with path attribution and staleImages count
+- openai-responses: evicts older base64 input_image and compat image_url blocks on function_call_output and custom_tool_call_output with type:'input_text' notice, attributes path via function_call/custom_tool_call, enforces batchSize=3 prefix stability
+- gemini: safe no-op returning staleImages: null without mutating contents

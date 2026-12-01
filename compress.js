@@ -16,6 +16,7 @@ import { summarize, rehydrateReferences } from './lib/disclosure.js'
 import { trimLinesByRelevance } from './lib/bm25.js'
 import { pxRenderTargets, pxModelAllowed } from './lib/px-render.js'
 
+const STALE_IMAGES_PROVIDERS = new Set(['anthropic', 'openai', 'openai-responses', 'kimi', 'moonshot'])
 const STALE_INPUTS_PROVIDERS = new Set(['anthropic', 'openai', 'openai-responses', 'kimi', 'moonshot'])
 
 const cache = new Map()
@@ -1019,7 +1020,7 @@ export async function compressRequest(body, config, provider) {
   // stale-images: drop base64 images from older turns (opt-in, lossy). Runs
   // after apply so the extractor never sees the notices it leaves behind.
   let staleImages = null
-  if (config.stages.includes('stale-images') && provider.name === 'anthropic') {
+  if (config.stages.includes('stale-images') && STALE_IMAGES_PROVIDERS.has(provider.name)) {
     const r = evictStaleImages(body, { keepRecent: config.staleImageKeepRecent, batchSize: config.staleBatchSize })
     if (r.evicted > 0) staleImages = r
   }

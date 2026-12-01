@@ -1,0 +1,26 @@
+$ node --check lib/stale-images.js compress.js test/stale-images.test.js
+(exit 0, no output)
+
+$ git status --short
+ M compress.js
+ M lib/stale-images.js
+ M test/stale-images.test.js
+?? .agent/tasks/stale-images-multiprovider/
+
+$ git diff --name-only
+compress.js
+lib/stale-images.js
+test/stale-images.test.js
+
+$ git diff --stat
+ compress.js               |   3 +-
+ lib/stale-images.js       | 262 +++++++++++++++++++++----
+ test/stale-images.test.js | 479 +++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 709 insertions(+), 35 deletions(-)
+
+Scope & dependency checks:
+- Modified files strictly match allowed set: lib/stale-images.js, compress.js, test/stale-images.test.js
+- package.json / package-lock.json untouched (0 new external dependencies)
+- metadata.js, providers.js, lib/path-extract.js, lib/stale-inputs.js untouched
+- All 10 pre-existing Anthropic tests in test/stale-images.test.js remain unmodified
+- Branch: feat/stale-images-multiprovider (base commit 66d2560, not main)

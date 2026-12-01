@@ -1,0 +1,63 @@
+{
+  "task_id": "stale-images-multiprovider",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified lib/stale-images.js preserves Anthropic tool_result image detection (hasAnthropicImage/isAnthropicImageBlock), sub.source.data.length chars counting, file_path/path/filePath/filename attribution via assistant tool_use blocks, byte-identical notice() wording vs HEAD, and { evicted, chars } return shape; git diff confirms all 10 pre-existing Anthropic tests in test/stale-images.test.js are unmodified and pass under node --test test/stale-images.test.js (24/24)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified lib/stale-images.js uses BASE64_IMAGE_DATA_URI_RE = /^data:image\\/[^;,]+;base64,/i, extractImageUrl supporting both string and { url } image_url shapes, and dataUriPayloadLength measuring url.slice(url.indexOf(',') + 1).length; external http/https URLs, non-image data URIs, non-base64 data URIs, file_id-only blocks, and malformed/non-string URLs are rejected, uncounted, and untouched, verified by unit tests in test/stale-images.test.js."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified evictMessages and buildMessagesPathIndex in lib/stale-images.js treat each image-bearing user message as a single turn, group contiguous role==='tool' runs (including interleaved text-only tool messages) into a single turn broken by non-tool roles, replace evicted image_url blocks with { type: 'text', text: notice(...) } while preserving sibling/Kimi blocks, safely parse assistant tool_calls[].function.arguments (JSON string, plain object, or malformed JSON fallback), and emit unattributed notices for user-attached images; verified across openai, kimi, and moonshot in test/stale-images.test.js."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified evictResponsesInput and buildResponsesPathIndex in lib/stale-images.js run when body.messages is not an array and body.input is an array, group contiguous function_call_output/custom_tool_call_output runs (including interleaved non-image outputs) as one turn, treat user messages with type undefined or 'message' as individual turns, break runs on other item types, replace evicted input_image/image_url blocks with { type: 'input_text', text: notice(...) }, and safely attribute call_id paths checking arguments then input without throwing on malformed JSON or freeform raw strings; verified in test/stale-images.test.js."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified computeEvictCount in lib/stale-images.js applies the exact keepRecent=2, batchSize=1 epoch quantization formula identically across evictMessages and evictResponsesInput, returning { evicted: 0, chars: 0 } without mutation when evictCount <= 0; prefix byte-stability across epochs (keepRecent=2, batchSize=3) passes for Anthropic, OpenAI Chat, and OpenAI Responses in test/stale-images.test.js."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Verified compress.js defines STALE_IMAGES_PROVIDERS = new Set(['anthropic', 'openai', 'openai-responses', 'kimi', 'moonshot']) and guards evictStaleImages with STALE_IMAGES_PROVIDERS.has(provider.name) after provider.apply(body, targets) and replay memo persistence; gemini via compressRequest returns staleImages: null without mutating body.contents, and evictStaleImages on null, undefined, {}, and { contents: [...] } returns { evicted: 0, chars: 0 } without mutation."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Verified strict file scope (git diff --name-only shows only compress.js, lib/stale-images.js, test/stale-images.test.js on branch feat/stale-images-multiprovider), all 10 pre-existing tests untouched plus 14 new deterministic unit/integration tests passing: node --check exited 0, node --test test/stale-images.test.js passed 24/24 (9 suites), node --test test/stale-images.test.js test/stale-inputs.test.js passed 49/49 (15 suites), npm test passed 1015/1015 (234 suites) + bench/retrieval-eval.js PASS, and node smoke.js passed all 6 checks."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/stale-images-multiprovider/raw && git branch --show-current && git status --short && git diff --name-only",
+    "node --check lib/stale-images.js compress.js test/stale-images.test.js && node --test test/stale-images.test.js && node --test test/stale-images.test.js test/stale-inputs.test.js",
+    "git diff",
+    "git diff -U3 test/stale-images.test.js | head -n 45 && echo \"---\" && git diff --stat",
+    "git show HEAD:lib/stale-images.js | grep -A 5 \"function notice\"",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/stale-images-multiprovider/spec.md",
+    ".agent/tasks/stale-images-multiprovider/evidence.md",
+    ".agent/tasks/stale-images-multiprovider/evidence.json",
+    ".agent/tasks/stale-images-multiprovider/raw/build.txt",
+    ".agent/tasks/stale-images-multiprovider/raw/lint.txt",
+    ".agent/tasks/stale-images-multiprovider/raw/test-unit.txt",
+    ".agent/tasks/stale-images-multiprovider/raw/test-integration.txt",
+    "lib/stale-images.js",
+    "compress.js",
+    "test/stale-images.test.js",
+    "providers.js"
+  ]
+}

@@ -1,0 +1,98 @@
+$ node --test test/stale-images.test.js
+▶ stale-images — evict old screenshots, keep recent ones
+  ✔ drops the image from an old turn (1.635166ms)
+  ✔ keeps images in the two most recent turns (0.244834ms)
+  ✔ leaves a notice naming the file so the agent can reload it (0.143834ms)
+  ✔ does nothing when the stage is off (0.101334ms)
+  ✔ reports how many images it evicted (0.0715ms)
+  ✔ never evicts when the session is shorter than the keep window (0.23775ms)
+  ✔ leaves text tool_results alone (0.142417ms)
+✔ stale-images — evict old screenshots, keep recent ones (2.9885ms)
+▶ stale-images — registration
+  ✔ is a recognised opt-in stage (3.547125ms)
+  ✔ is declared lossy (0.188084ms)
+✔ stale-images — registration (4.082792ms)
+▶ stale-images — epoch batching (batchSize)
+  ✔ quantizes eviction to multiples of batchSize to preserve prompt cache prefix (0.753125ms)
+✔ stale-images — epoch batching (batchSize) (0.79075ms)
+▶ stale-images — Anthropic path attribution parity (filename)
+  ✔ supports filename field in Anthropic tool_use.input (0.06625ms)
+✔ stale-images — Anthropic path attribution parity (filename) (0.09075ms)
+▶ stale-images — OpenAI Chat / Kimi / Moonshot
+  ✔ evicts old base64 image_url blocks in tool messages (object & string forms) and measures payload chars strictly (0.362625ms)
+  ✔ evicts user-attached base64 image_url blocks with unattributed notice and preserves string content (0.056625ms)
+  ✔ groups contiguous tool messages (including interleaved text-only tool messages) as a single turn (0.065708ms)
+  ✔ attributes paths across file_path/path/filePath/filename, plain objects, and handles malformed JSON arguments safely (0.127167ms)
+  ✔ runs via compressRequest for kimi (preserving thinking/partial blocks) and moonshot (0.202333ms)
+✔ stale-images — OpenAI Chat / Kimi / Moonshot (0.862291ms)
+▶ stale-images — OpenAI Responses / Codex CLI
+  ✔ evicts old base64 input_image and compat image_url blocks with input_text notice via compressRequest (0.402958ms)
+  ✔ groups contiguous tool outputs as one turn, handles user messages with or without type, and breaks runs on other items (0.087709ms)
+  ✔ safely handles malformed JSON arguments and freeform raw custom_tool_call.input strings (0.068375ms)
+✔ stale-images — OpenAI Responses / Codex CLI (0.591541ms)
+▶ stale-images — external URLs & non-evictable blocks preserved
+  ✔ leaves external http/https URLs, non-base64/non-image data URIs, file_id, and malformed URLs untouched and uncounted (0.238542ms)
+✔ stale-images — external URLs & non-evictable blocks preserved (0.257291ms)
+▶ stale-images — epoch batching across OpenAI Chat & Responses
+  ✔ preserves prefix stability across epochs on OpenAI Chat (0.267166ms)
+  ✔ preserves prefix stability across epochs on OpenAI Responses (0.312375ms)
+✔ stale-images — epoch batching across OpenAI Chat & Responses (0.605292ms)
+▶ stale-images — Gemini & unknown shapes safe no-op
+  ✔ leaves Gemini contents untouched and reports staleImages: null (0.13125ms)
+  ✔ returns { evicted: 0, chars: 0 } without mutating null, undefined, empty, or unknown body shapes (0.051166ms)
+✔ stale-images — Gemini & unknown shapes safe no-op (0.207958ms)
+ℹ tests 24
+ℹ suites 9
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61.736792
+
+$ node --test test/stale-images.test.js test/stale-inputs.test.js
+ℹ tests 49
+ℹ suites 15
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 157.036584
+
+$ npm test
+npm notice run @sliday/tamp@0.9.1 test
+npm notice run node --test test/*.test.js && node bench/retrieval-eval.js
+ℹ tests 1015
+ℹ suites 234
+ℹ pass 1015
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6121.34325
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+
+fixture                    NDCG@10 before   after      Recall before   after
+--------------------------------------------------------------------------------
+camel-definition             0.000      0.920           0.0%   100.0%
+snake-definition             0.000      0.920           0.0%   100.0%
+pascal-class                 0.920      0.920         100.0%   100.0%
+acronym-method               0.000      0.920           0.0%   100.0%
+interface-type               0.000      0.920           0.0%   100.0%
+go-func                      1.000      1.000         100.0%   100.0%
+rust-fn                      0.693      0.877         100.0%   100.0%
+nested-method                0.000      0.920           0.0%   100.0%
+const-arrow                  1.000      1.000         100.0%   100.0%
+error-string                 1.000      1.000         100.0%   100.0%
+config-key                   0.000      1.000           0.0%   100.0%
+comment-vs-code              0.000      0.920           0.0%   100.0%
+definition-vs-callsite       0.000      0.651           0.0%   100.0%
+multi-term                   1.000      1.000         100.0%   100.0%
+dotted-path                  1.000      1.000         100.0%   100.0%
+--------------------------------------------------------------------------------
+MEAN                         0.441      0.931          46.7%   100.0%
+
+definition survival at 4096-token budget: 100.0%
+PASS
