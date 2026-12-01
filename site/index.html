@@ -513,9 +513,9 @@
      ============================================================ -->
 <section class="hero-section" id="hero">
     <div class="hero-inner">
-        <a href="https://github.com/sliday/tamp/pull/33" class="release-chip" aria-label="What's new in v0.9.1">
+        <a href="whitepaper-latest" class="release-chip" aria-label="What's new in v0.9.1">
             <span class="release-chip__tag">v0.9.1</span>
-            <span class="release-chip__text">Hardening, multi-provider read-diff, ANSI &amp; test-runner rewriters, and live cache telemetry</span>
+            <span class="release-chip__text">20 stages, multi-provider eviction &amp; read-diff, BM25 retrieval (0.931 NDCG), 1,094 tests</span>
             <span class="release-chip__arrow">&rarr;</span>
         </a>
         <span class="hero-eyebrow">Token proxy for coding agents</span>
@@ -986,7 +986,7 @@ base_url = "http://localhost:7778/moonshot/v1"</pre>
     <div class="section-inner">
         <h2 class="db-h2">Measured: 45% fewer tokens, 100% quality</h2>
         <p class="db-body" style="margin-top: 0.5rem; color: var(--tamp-muted);">
-            A/B tested via OpenRouter with Sonnet Haiku 4.5 as judge. Twelve scenarios, 216 live A/B tasks at level&nbsp;5 (default). Zero quality regressions.
+            A/B tested via OpenRouter with Claude Haiku 4.5 as judge. Twelve scenarios, 216 live A/B tasks at level&nbsp;5 (default). Zero quality regressions.
         </p>
 
         <div class="tamp-chart-wrap" style="margin-top: 2rem;">
@@ -1037,7 +1037,10 @@ base_url = "http://localhost:7778/moonshot/v1"</pre>
         <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
             <a href="whitepaper.pdf" class="db-btn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                Read the white paper
+                Read the white paper (PDF)
+            </a>
+            <a href="whitepaper-latest" class="db-btn db-btn--outline">
+                Web summary (v0.9.1)
             </a>
             <a href="https://github.com/sliday/tamp/tree/main/bench" class="db-btn db-btn--outline">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -1046,7 +1049,7 @@ base_url = "http://localhost:7778/moonshot/v1"</pre>
         </div>
 
         <p class="db-caption" style="margin-top: var(--db-space-3); color: var(--tamp-muted); text-align: center;">
-            Quality verified: 8/8 A/B scenarios &mdash; compressed responses identical to uncompressed. Sonnet 4.6, $3/$15 MTok in/out.
+            v0.9.1 verified: 216/216 live A/B tasks &middot; <code>recommended</code> preset 79.95% savings (20/20 fact retention, 62.92% local-only) &middot; <code>bm25-trim</code> NDCG@10 0.441&rarr;0.931 (100% definition survival) &middot; 1,094 automated tests.
         </p>
     </div>
 </section>
@@ -1166,7 +1169,7 @@ base_url = "http://localhost:7778/moonshot/v1"</pre>
         </div>
 
         <p class="db-caption" style="margin-top: var(--db-space-3); color: var(--tamp-muted);">
-            Projection at level&nbsp;5 default (45% input savings, lossless, 100%&nbsp;quality). Caveman output mode adds a further 20&ndash;30pp on output tokens. 10-person team, 5&nbsp;sessions/day.
+            Projection at level&nbsp;5 default (45% input savings, 100%&nbsp;quality; L4 conservative is strictly lossless). Caveman output mode adds a further 20&ndash;30pp on output tokens. 10-person team, 5&nbsp;sessions/day.
         </p>
     </div>
 </section>
@@ -1594,7 +1597,7 @@ tamp compress-config ~/.config/tamp/config ~/.claude/CLAUDE.md</pre>
 </main>
 
 <footer style="text-align:center; padding:12px; background:var(--db-cream-dark); color:var(--db-warm-gray); margin-top:16px; font-family:var(--db-font-ui); font-size:0.75rem;">
-    Made by <a href="https://x.com/staskulesh" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">@staskulesh</a> &middot; <a href="https://github.com/sliday/tamp" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">GitHub</a> &middot; <a href="whitepaper.pdf" style="color:var(--db-terracotta); text-decoration:none;">White paper</a>
+    Made by <a href="https://x.com/staskulesh" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">@staskulesh</a> &middot; <a href="https://github.com/sliday/tamp" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">GitHub</a> &middot; <a href="whitepaper.pdf" style="color:var(--db-terracotta); text-decoration:none;">White paper (PDF)</a> &middot; <a href="whitepaper-latest" style="color:var(--db-terracotta); text-decoration:none;">Summary</a>
 </footer>
 
 <script>

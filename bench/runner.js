@@ -9,7 +9,7 @@
 import { scenarios } from './fixtures.js'
 import { compressMessages, clearCache } from '../compress.js'
 import { loadConfig } from '../config.js'
-import { COMPRESSION_PRESETS, LOSSY_STAGES } from '../metadata.js'
+import { COMPRESSION_PRESETS, COMPRESSION_LEVELS, LOSSY_STAGES } from '../metadata.js'
 import { createSessionBucket } from '../session-graph.js'
 import { createReadCache } from '../lib/read-cache.js'
 import { createBrCache } from '../lib/br-cache.js'
@@ -124,27 +124,18 @@ export function sweepConfigs() {
     })
   }
 
-  // 4. Incremental additive ladder L1..L9
-  const ladder = [
-    ['minify'],
-    ['minify', 'whitespace', 'strip-lines'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff', 'read-diff', 'prune', 'toon'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff', 'read-diff', 'prune', 'toon', 'llmlingua'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff', 'read-diff', 'prune', 'toon', 'llmlingua', 'graph', 'br-cache'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff', 'read-diff', 'prune', 'toon', 'llmlingua', 'graph', 'br-cache', 'strip-comments', 'textpress'],
-    ['minify', 'whitespace', 'strip-lines', 'cmd-strip', 'dedup', 'diff', 'read-diff', 'prune', 'toon', 'llmlingua', 'graph', 'br-cache', 'strip-comments', 'textpress', 'disclosure', 'bm25-trim', 'foundation-models'],
-  ]
-  ladder.forEach((stages, i) => {
+  // 4. Incremental additive ladder L1..L9 (sourced directly from metadata.js)
+  for (let level = 1; level <= 9; level++) {
+    const entry = COMPRESSION_LEVELS[level]
+    const stages = [...entry.stages]
     rows.push({
-      configId: `L${i + 1}`,
-      label: `Ladder L${i + 1}`,
+      configId: `L${level}`,
+      label: `Ladder L${level}`,
       stages,
       lossy: stages.some(s => LOSSY_STAGES.has(s)),
       kind: 'ladder',
     })
-  })
+  }
 
   return rows
 }
@@ -301,12 +292,13 @@ async function runSweep() {
   }
 
   mkdirSync(resultsDir, { recursive: true })
-  const jsonPath = join(resultsDir, 'level-sweep.json')
+  const baseName = LIVE ? 'level-sweep' : 'level-sweep-dry'
+  const jsonPath = join(resultsDir, `${baseName}.json`)
   writeFileSync(jsonPath, JSON.stringify(results, null, 2))
 
   // Render markdown
   const md = renderMarkdown(results)
-  const mdPath = join(resultsDir, 'level-sweep.md')
+  const mdPath = join(resultsDir, `${baseName}.md`)
   writeFileSync(mdPath, md)
 
   const elapsed = ((performance.now() - startAll) / 1000).toFixed(1)

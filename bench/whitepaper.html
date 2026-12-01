@@ -69,16 +69,17 @@
 
 <h2>2. Architecture</h2>
 
-<p>Tamp v{{VERSION}} exposes seventeen compression stages grouped into four functional categories:</p>
+<p>Tamp v{{VERSION}} exposes twenty compression stages (ten enabled by default in <code>balanced</code>/L5, ten opt-in) grouped into five functional categories:</p>
 
 <ul>
-  <li><strong>Command-aware</strong> &mdash; <code>cmd-strip</code> (removes shell noise from tool output), <code>strip-lines</code> (drops Read-tool line-number prefixes), <code>strip-comments</code>.</li>
-  <li><strong>Structural (byte-level, lossless)</strong> &mdash; <code>minify</code> (JSON whitespace), <code>whitespace</code> (collapses blank lines / trailing spaces), <code>toon</code> (columnar encoding for homogeneous arrays), <code>prune</code> (irrelevant-block removal), <code>dedup</code>, <code>diff</code>.</li>
-  <li><strong>Semantic (meaning-preserving, lossy)</strong> &mdash; <code>llmlingua</code> (neural text compression via XLM-RoBERTa sidecar), <code>textpress</code>, <code>foundation-models</code> (optional on-device Apple pass).</li>
-  <li><strong>Session-scoped</strong> &mdash; <code>read-diff</code> (re-read elimination across requests), <code>br-cache</code> (Brotli-keyed content substitution), <code>disclosure</code> (progressive reveal of large blobs), <code>bm25-trim</code> (ranked retrieval from long histories), <code>graph</code> (session-graph compaction).</li>
+  <li><strong>Command-aware</strong> &mdash; <code>cmd-strip</code> (strips ANSI escapes, spinners, and passing-run noise from <code>npm</code>, <code>pnpm</code>/<code>bun</code>, <code>pip</code>, <code>cargo</code>, <code>docker</code>, <code>git</code>, <code>pytest</code>, <code>jest</code>, <code>vitest</code>, <code>node --test</code>, <code>go test</code>, <code>prisma</code>, <code>terraform</code>, <code>wget</code>/<code>curl</code>), <code>strip-lines</code> (drops Read-tool line-number prefixes), <code>strip-comments</code> (opt-in, lossy).</li>
+  <li><strong>Structural (byte-level, lossless)</strong> &mdash; <code>minify</code> (JSON whitespace), <code>whitespace</code> (collapses blank lines / trailing spaces), <code>toon</code> (columnar encoding for homogeneous arrays), <code>prune</code> (strips lockfile hashes and low-value npm metadata), <code>dedup</code>, <code>diff</code>.</li>
+  <li><strong>Semantic (meaning-preserving, lossy)</strong> &mdash; <code>llmlingua</code> (neural text compression via local XLM-RoBERTa sidecar, guarded by a verbatim-critical check that skips paths/JSON/SHAs), <code>textpress</code> (opt-in LLM semantic compression via Ollama/OpenRouter), <code>foundation-models</code> (opt-in on-device Apple Intelligence pass on macOS 15+).</li>
+  <li><strong>Session-scoped &amp; retrieval</strong> &mdash; <code>read-diff</code> (multi-provider unified diff for file re-reads across Anthropic, OpenAI Chat, OpenAI Responses/Codex, and Kimi), <code>br-cache</code> (disk-backed Brotli store with bomb and symlink guards), <code>disclosure</code> (3-tier progressive summary for &gt;32&nbsp;KB tool results with recursive <code>tool_use.input</code> on-demand rehydration), <code>bm25-trim</code> (subtoken- and code-chunk-aware BM25 line ranker for &gt;64&nbsp;KB tool results), <code>graph</code> (cross-request session dedup with bounded LRU eviction).</li>
+  <li><strong>Multimodal &amp; turn eviction (opt-in, lossy)</strong> &mdash; <code>px-render</code> (renders dense 4&ndash;64&nbsp;KB tool results as PNG image blocks with a verbatim identifier factsheet, model-gated to vision-legible models), <code>stale-images</code> (evicts base64 images from older turns across Anthropic, OpenAI Chat, OpenAI Responses, and Gemini while keeping the newest 2), <code>stale-inputs</code> (prunes older <code>tool_use</code>/<code>function_call</code> input payloads while keeping call headers; supports <code>TAMP_STALE_BATCH_SIZE</code> epoch batching to amortize prompt-cache writes).</li>
 </ul>
 
-<p>For operational clarity, Tamp exposes these stages through a nine-level ladder. Levels 1&ndash;4 are strictly lossless structural passes. Level 5 unlocks TOON columnar encoding and <code>prune</code> for structured payloads (both lossless), and introduces the first lossy stage, LLMLingua-2 neural text compression. Levels 6&ndash;9 layer on graph compaction, Brotli-cache substitution, comment stripping, textpress, disclosure, BM25 trimming, and the optional Foundation Models pass. Operators can also select from three named presets&mdash;<em>conservative</em>, <em>balanced</em> (L5-equivalent), and <em>aggressive</em>&mdash;or enumerate stages directly.</p>
+<p>For operational clarity, Tamp exposes the core pipeline through a prefix-preserving nine-level ladder (<code>L1&ndash;L9</code>) and four named presets: <em>conservative</em> (<code>L4</code>, strictly lossless: <code>minify</code>, <code>whitespace</code>, <code>strip-lines</code>, <code>cmd-strip</code>, <code>toon</code>, <code>dedup</code>, <code>diff</code>), <em>balanced</em> (<code>L5</code> default: adds <code>llmlingua</code>, <code>read-diff</code>, <code>prune</code>), <em>aggressive</em> (<code>L8</code>: adds <code>strip-comments</code>, <code>textpress</code>, <code>br-cache</code>, <code>disclosure</code>, <code>bm25-trim</code>), and <em>recommended</em> (<code>aggressive</code> minus <code>llmlingua</code>, paired with <code>TAMP_MIN_SIZE=1024</code>). <code>L9</code> (<em>max</em>) adds <code>graph</code> and <code>foundation-models</code>. Secret redaction (<code>TAMP_REDACT=true</code>) runs ahead of every compression stage, and outbound stages (<code>textpress</code>, <code>llmlingua</code>) are skipped whenever secrets are detected.</p>
 
 <h2>3. Methodology</h2>
 
@@ -103,7 +104,7 @@
 
 <h3>3.2 Protocol</h3>
 
-<p>For each (config, scenario) pair we issue two live calls: control (raw payload) and treatment (payload passed through <code>compressMessages()</code> with the config's stage list). Both calls use <code>max_tokens: 10</code> with system prompt <code>"Respond with OK."</code>; the judge records <code>input_tokens</code>, <code>output_tokens</code>, <code>stop_reason</code>, and a <code>qualityOK</code> verdict from a match function that compares control and treatment responses. OpenRouter provides the independent token accounting. The full sweep ran on {{DATE}}.</p>
+<p>For each (config, scenario) pair we issue two live calls: control (raw payload) and treatment (payload passed through <code>compressMessages()</code> with the config's stage list). Both calls use <code>max_tokens: 10</code> with system prompt <code>"Respond with OK."</code>; the judge records <code>input_tokens</code>, <code>output_tokens</code>, <code>stop_reason</code>, and a <code>qualityOK</code> verdict from a match function that compares control and treatment responses. OpenRouter provides the independent token accounting. The full live sweep ran on {{LIVE_SWEEP_DATE}} (v0.8.0); deterministic v{{VERSION}} ladder verification and offline retrieval benchmarks ran on {{DATE}}.</p>
 
 <h3>3.3 Designs</h3>
 
@@ -130,13 +131,15 @@
 <p class="figure-caption">Figure 1. Marginal tokens saved per ladder step (percentage points added over the previous level). Cumulative totals in parentheses. L1&ndash;L4 are the lossless floor (green); L5 is the single inflection (dark blue) where TOON, <code>prune</code>, and LLMLingua unlock the structured-payload tier; L6&ndash;L9 (muted blue) plateau on single-turn fixtures.</p>
 </div>
 
-<p>The ladder's defining inflection is L4&rarr;L5. L1 (minify only) saves 18.84% bytes / 25.92% tokens; adding whitespace and line-stripping takes it to L2&rsquo;s similar level. L4 is still purely lossless and caps near 19% bytes / 26% tokens. L5 unlocks TOON columnar encoding and <code>prune</code> (both lossless) together with LLMLingua-2 neural text compression (the first lossy stage), and the ladder jumps to the 45% / 47% tier. L6&ndash;L9 plateau: the additional stages add no measurable lift on these micro-fixtures.</p>
+<p>In the April 2026 live sweep (v0.8.0 ladder layout), the defining inflection was L4&rarr;L5: L1 (minify only) saved 18.84% bytes / 25.92% tokens, L4 capped at 19.57% / 26.71%, and L5 jumped to 45.34% / 47.56%. Since then, Tamp aligned the canonical ladder in <code>metadata.js</code> directly with the named presets (bringing <code>toon</code> into lossless <code>L4 = conservative</code> and <code>llmlingua</code> into <code>L5 = balanced</code>) and tightened verbatim-critical and metadata-preservation guards. Table 1b reports the synced v{{VERSION}} deterministic offline sweep across all 19 configurations (including <code>recommended</code>) on the same 12 micro-fixtures.</p>
+
+{{TABLE_LADDER_V091}}
 
 <h2>6. Results &mdash; Leave-One-Out</h2>
 
 {{TABLE_LOO}}
 
-<p>Only <code>cmd-strip</code> shows a measurable marginal contribution on these fixtures. The other four new-in-v{{VERSION}} stages &mdash; <code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, <code>bm25-trim</code> &mdash; all register a 0.00% delta when dropped from the aggressive preset. This is not evidence that they do nothing. They are session-scoped: <code>read-diff</code> only fires when the same file is re-read across turns, <code>br-cache</code> only matches content it has seen in a previous request, <code>disclosure</code> stages large blobs progressively across a conversation, and <code>bm25-trim</code> retrieves ranked snippets from long histories. Single-turn A/B fixtures cannot exercise any of these pathways. We flag this explicitly as a measurement gap in Section 8.</p>
+<p>Only <code>cmd-strip</code> shows a measurable marginal contribution on these fixtures. The other four new-in-v{{VERSION}} stages &mdash; <code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, <code>bm25-trim</code> &mdash; all register a 0.00% delta when dropped from the aggressive preset. This is not evidence that they do nothing. They are session-scoped: <code>read-diff</code> only fires when the same file is re-read across turns, <code>br-cache</code> only matches content it has seen in a previous request, <code>disclosure</code> stages large blobs progressively across a conversation, and <code>bm25-trim</code> retrieves ranked snippets from long histories. Single-turn A/B fixtures cannot exercise any of these pathways. We flag this explicitly as a measurement gap in Section 10, and directly evaluate <code>bm25-trim</code> on 15 source-code fixtures in Section 9.</p>
 
 <h2>7. Results &mdash; Per-Scenario Breakdown</h2>
 
@@ -181,30 +184,44 @@
 
 <p>The winning configuration ships as the <code>recommended</code> preset: the aggressive stage list minus llmlingua, paired with <code>TAMP_MIN_SIZE=1024</code> and <code>TAMP_OUTPUT_MODE=off</code>. It degrades gracefully: with no textpress backend available (no Ollama model, no OpenRouter key) the same stage list measures 62.92% at 20/20. Output-hint modes were also probed: correctness survives, but the injected hint costs 95&ndash;131 input tokens per request &mdash; a net loss on small requests &mdash; so <code>off</code> remains the default. Session-scoped stages (<code>read-diff</code>, <code>graph</code>, <code>disclosure</code>) do not fire in this single-turn harness and are retained on lossless-design grounds. Full method, iteration log, and per-config JSON: <code>reports/recommended-defaults-research.md</code>, <code>bench/recommend-eval.js</code>, <code>bench/results/recommend-*.json</code>.</p>
 
-<h2>9. Limitations</h2>
+<h2>9. Offline Retrieval Quality (<code>bm25-trim</code>) &amp; v{{VERSION}} Hardening</h2>
+
+<p>Because <code>bm25-trim</code> is lossy on payloads exceeding 64&nbsp;KB, single-turn micro-fixtures do not verify whether it retains the exact symbol definitions a coding agent needs. Tamp v{{VERSION}} ships an offline retrieval harness (<code>bench/retrieval-eval.js</code>) covering 15 multi-language source-code fixtures (JavaScript, TypeScript, Python, Go, Rust) where gold definitions are buried at ~85% file depth inside ~5,000-token files and trimmed to a strict 4,096-token budget. Table 7 compares the legacy collapsed-identifier tokenizer against v{{VERSION}}&rsquo;s subtoken-expansion and brace/block-aware code-chunk ranker (including multiline template-literal tracking).</p>
+
+{{TABLE_RETRIEVAL}}
+
+<p>The subtoken and code-chunk ranker lifts mean <code>NDCG@10</code> from <strong>0.441 to 0.931</strong>, raises mean recall at the 4,096-token budget from <strong>46.7% to 100.0%</strong>, and achieves <strong>100.0% definition survival</strong> across all 15 fixtures with zero per-fixture regressions. This harness runs deterministically as part of <code>npm test</code> on every commit.</p>
+
+<p>Alongside benchmark verification, Tamp v{{VERSION}} completed 20 automated hardening cycles (1,094 passing unit and integration tests plus 6 live-proxy smoke checks): multi-provider parity for <code>read-diff</code>, <code>stale-inputs</code>, and <code>stale-images</code>; recursive cycle- and depth-guarded <code>disclosure</code> rehydration for Anthropic <code>tool_use.input</code> objects; Brotli <code>maxOutputLength</code> decompression-bomb, symlink, and unique-tempfile protections in <code>br-cache</code>; strict port validation and bounded 64&nbsp;KiB health reads in lifecycle management; true LRU eviction with bounded ref caps in <code>session-graph</code>; bounded neural subprocess stdio and LRU block-cache fingerprinting; and zero-secret-egress stripping of outbound stages whenever redaction triggers.</p>
+
+<h2>10. Limitations</h2>
 
 <p>We call out four concrete limitations that temper the top-line numbers:</p>
 
 <ul>
-  <li><strong>Micro-fixture bias.</strong> All 12 scenarios are single-turn and below ~18 KB. Four of the five new v{{VERSION}} stages are session-scoped and cannot be measured here. The honest delta L9 &minus; v0.5 on this corpus is +0.24 percentage points; the expected delta on multi-turn traffic is materially larger but not yet measured.</li>
-  <li><strong>No session replay.</strong> We do not yet have fixtures that replay a long Claude Code session (re-reads, cache hits, progressive disclosure across turns). Building these is the top item in the next iteration.</li>
-  <li><strong>Single judge, single provider.</strong> All A/B quality verdicts come from Claude Sonnet Haiku 4.5 via OpenRouter. Cross-judge and cross-provider triangulation is future work.</li>
-  <li><strong>Payload ceiling.</strong> Bodies above ~32 KB are not represented in the Section 3&ndash;7 sweep; stages that matter at large payloads likely contribute more than those numbers suggest. The Section 8 study closes this gap for <code>bm25-trim</code> and <code>textpress</code> with 40&ndash;46 KB fixtures.</li>
+  <li><strong>Micro-fixture bias.</strong> All 12 scenarios in Sections 3&ndash;7 are single-turn and below ~18 KB. Session-scoped stages (<code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, <code>bm25-trim</code>, <code>graph</code>, <code>stale-images</code>, <code>stale-inputs</code>) cannot be measured on that corpus. The honest delta L9 &minus; v0.5 on those fixtures is +0.24 percentage points; the expected delta on multi-turn traffic is materially larger.</li>
+  <li><strong>No full session replay benchmark yet.</strong> Sections 8 and 9 close the large-payload and retrieval gaps (40&ndash;46&nbsp;KB fact-retention and 15-fixture BM25 retrieval), but an end-to-end multi-turn session-replay benchmark exercising <code>read-diff</code>, <code>graph</code>, <code>disclosure</code> rehydration, and <code>stale-inputs</code> epoch cache hit rates remains future work.</li>
+  <li><strong>Single judge per live study.</strong> Live quality verdicts in Sections 3&ndash;7 come from Claude Haiku 4.5 and in Section 8 from DeepSeek V4 Flash via OpenRouter. Cross-judge triangulation on identical corpora remains future work.</li>
+  <li><strong>Dry vs. live refresh cadence.</strong> The 216-call live A/B sweep in Sections 3&ndash;7 reflects the April 2026 run (<code>level-sweep.json</code>); Table 1b (<code>level-sweep-dry.json</code>) and Table 7 (<code>retrieval-eval.json</code>) verify the current v{{VERSION}} pipeline deterministically offline without re-incurring 1-hour live API latency.</li>
 </ul>
 
-<h2>10. Reproducibility</h2>
+<h2>11. Reproducibility</h2>
 
-<p>The full benchmark is reproducible with:</p>
+<p>Offline v{{VERSION}} verification (canonical 19-config ladder sweep + 15-fixture BM25 retrieval eval + whitepaper PDF render) requires no API keys:</p>
+<pre style="background:#f4f4f4; padding:0.8rem 1rem; border-left:3px solid #333; font-family:'SF Mono',Menlo,monospace; font-size:9.5pt; overflow:auto">node bench/runner.js --sweep
+node bench/retrieval-eval.js --write
+node bench/render.js</pre>
+<p>To re-run the full live OpenRouter A/B sweep or the Section 8 autoresearch study:</p>
 <pre style="background:#f4f4f4; padding:0.8rem 1rem; border-left:3px solid #333; font-family:'SF Mono',Menlo,monospace; font-size:9.5pt; overflow:auto">export OPENROUTER_API_KEY=sk-or-...
 node bench/runner.js --sweep --live
-node bench/render.js</pre>
-<p>Fixtures live in <code>bench/fixtures.js</code>, the sweep driver in <code>bench/runner.js</code>, and the full output of the run used in this paper is committed at <code>bench/results/level-sweep.json</code>. The render script emits both <code>bench/results/whitepaper.html</code> and <code>bench/results/whitepaper.pdf</code>.</p>
+node bench/recommend-eval.js --help</pre>
+<p>Fixtures live in <code>bench/fixtures.js</code> and <code>bench/recommend-fixtures.js</code>, the sweep driver in <code>bench/runner.js</code>, and the committed outputs at <code>bench/results/level-sweep.json</code>, <code>bench/results/level-sweep-dry.json</code>, <code>bench/results/retrieval-eval.json</code>, and <code>bench/results/recommend-*.json</code>. The render script emits both <code>bench/results/whitepaper.html</code> and <code>bench/results/whitepaper.pdf</code>.</p>
 
-<h2>11. Discussion</h2>
+<h2>12. Discussion</h2>
 
 {{DISCUSSION}}
 
-<h2>12. Conclusion</h2>
+<h2>13. Conclusion</h2>
 
 <p>{{CONCLUSION}}</p>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tamp v0.8: Measured Token Savings for Agentic Coding Assistants</title>
+<title>Tamp v0.9.1: Measured Token Savings for Agentic Coding Assistants</title>
 <style>
   @page { size: A4; margin: 2.5cm 2cm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,33 +45,35 @@
 </head>
 <body>
 
-<h1>Tamp v0.8: Measured Token Savings for Agentic Coding Assistants</h1>
+<h1>Tamp v0.9.1: Measured Token Savings for Agentic Coding Assistants</h1>
 <p class="subtitle">Stas Kulesh &mdash; x.com/staskulesh</p>
-<p class="date">April 21, 2026 &middot; short summary</p>
+<p class="date">December 1, 2026 &middot; short summary</p>
 
 <div class="abstract">
-<p><strong>Abstract.</strong> Tamp v0.8 ships a seventeen-stage HTTP-proxy compression pipeline exposed as a nine-level ladder (L1&ndash;L9). In a controlled live sweep of 12 scenarios &times; 18 configurations = 216 A/B calls routed through OpenRouter and judged by Claude Sonnet Haiku 4.5, every configuration preserves task-completion quality on <strong>100% (216/216)</strong> of tasks. At the balanced default (L5) we measure <strong>45.34% bytes / 47.56% tokens saved</strong>; the top of the ladder (L9) reaches 45.39% / 47.61%. The v0.5-baseline reaches 45.15% / 47.35%, so the L9 delta is +0.24 percentage points &mdash; honest evidence that four of v0.8's new stages are session-scoped and invisible to single-turn micro-fixtures.</p>
+<p><strong>Abstract.</strong> Tamp v0.9.1 ships a twenty-stage HTTP-proxy compression pipeline exposed as a prefix-preserving nine-level ladder (L1&ndash;L9) and four named presets (<code>conservative</code>, <code>balanced</code>, <code>aggressive</code>, <code>recommended</code>). Across a controlled live sweep of 12 scenarios &times; 18 configurations = 216 A/B calls routed through OpenRouter and judged by Claude Haiku 4.5 (April 2026), every configuration preserves task-completion quality on <strong>100% (216/216)</strong> of tasks (45.34% bytes / 47.56% tokens saved at L5). In the synced v0.9.1 offline sweep across all 19 canonical configurations, lossless L4 (<code>conservative</code>) reaches <strong>25.74% bytes / 28.22% tokens saved</strong> and L5 (<code>balanced</code>) reaches <strong>42.92% / 45.12%</strong> after tightening verbatim-critical guards. On a separate 14-iteration autoresearch study with a strict 20-question fact-retention gate, the <code>recommended</code> preset (<code>aggressive</code> minus <code>llmlingua</code>, <code>TAMP_MIN_SIZE=1024</code>) delivers <strong>79.95% token savings</strong> (62.92% local-only) at <strong>20/20 fact retention</strong>. Finally, an offline 15-fixture retrieval evaluation verifies that v0.9.1&rsquo;s subtoken-and-code-chunk <code>bm25-trim</code> ranker raises mean <code>NDCG@10</code> from <strong>0.441 to 0.931</strong> with <strong>100% recall</strong> and <strong>100% definition survival</strong> at a 4,096-token budget.</p>
 </div>
 
 <div class="callout">
-<strong>Quality retention: 100% (216/216 A/B tasks).</strong> Every compression config, every scenario, preserves task-completion accuracy under an independent judge.
+<strong>Verified across three independent harnesses:</strong> <strong>100% (216/216)</strong> live A/B quality &middot; <strong>79.95% savings at 20/20</strong> fact retention (<code>recommended</code> preset) &middot; <strong>NDCG@10 0.931 / 100%</strong> definition survival (<code>bm25-trim</code>) &middot; <strong>1,094</strong> automated tests.
 </div>
 
-<h2>Level Ladder (L1&ndash;L9)</h2>
+<h2>Canonical v0.9.1 Level Ladder (L1&ndash;L9) &amp; Recommended Preset</h2>
 
 <table>
-<caption>Lossless floor, lossy ceiling, and the L4&rarr;L5 inflection.</caption>
-<tr><th>Level</th><th>Headline Stages</th><th>Bytes Saved</th><th>Tokens Saved</th><th>Lossy</th></tr>
-<tr><td><strong>L1</strong></td><td>minify</td><td>18.84%</td><td>25.92%</td><td>no</td></tr>
-<tr><td><strong>L2</strong></td><td>+ whitespace, strip-lines</td><td>19.37%</td><td>26.49%</td><td>no</td></tr>
-<tr><td><strong>L3</strong></td><td>+ cmd-strip</td><td>19.57%</td><td>26.71%</td><td>no</td></tr>
-<tr><td><strong>L4</strong></td><td>+ dedup, diff</td><td>19.57%</td><td>26.71%</td><td>no</td></tr>
-<tr><td><strong>L5</strong></td><td>+ read-diff, prune, toon</td><td><strong>45.34%</strong></td><td><strong>47.56%</strong></td><td>no*</td></tr>
-<tr><td><strong>L6</strong></td><td>+ llmlingua</td><td>45.34%</td><td>47.56%</td><td>yes</td></tr>
-<tr><td><strong>L7</strong></td><td>+ graph, br-cache</td><td>45.34%</td><td>47.56%</td><td>yes</td></tr>
-<tr><td><strong>L8</strong></td><td>+ strip-comments, textpress</td><td>45.39%</td><td>47.61%</td><td>yes</td></tr>
-<tr><td><strong>L9</strong></td><td>+ disclosure, bm25-trim, foundation-models</td><td>45.39%</td><td>47.61%</td><td>yes</td></tr>
+<caption>Deterministic v0.9.1 offline sweep (19 configs &times; 12 micro-fixtures, canonical <code>metadata.js</code> ladder, no network backends).</caption>
+<tr><th>Level / Preset</th><th>Cumulative Stages Added</th><th>Bytes Saved</th><th>Tokens Saved</th><th>Lossy</th></tr>
+<tr><td><strong>L1</strong></td><td><code>minify</code></td><td>18.84%</td><td>25.93%</td><td>no</td></tr>
+<tr><td><strong>L2</strong></td><td>+ <code>whitespace</code>, <code>strip-lines</code></td><td>19.37%</td><td>26.50%</td><td>no</td></tr>
+<tr><td><strong>L3</strong></td><td>+ <code>cmd-strip</code></td><td>19.57%</td><td>26.72%</td><td>no</td></tr>
+<tr><td><strong>L4</strong> (<code>conservative</code>)</td><td>+ <code>toon</code>, <code>dedup</code>, <code>diff</code></td><td><strong>25.74%</strong></td><td><strong>28.22%</strong></td><td>no</td></tr>
+<tr><td><strong>L5</strong> (<code>balanced</code>)</td><td>+ <code>llmlingua</code>, <code>read-diff</code>, <code>prune</code></td><td><strong>42.92%</strong></td><td><strong>45.12%</strong></td><td>yes</td></tr>
+<tr><td><strong>L6</strong></td><td>+ <code>strip-comments</code></td><td>42.96%</td><td>45.16%</td><td>yes</td></tr>
+<tr><td><strong>L7</strong></td><td>+ <code>textpress</code>, <code>br-cache</code></td><td>42.96%</td><td>45.16%</td><td>yes</td></tr>
+<tr><td><strong>L8</strong> (<code>aggressive</code>)</td><td>+ <code>disclosure</code>, <code>bm25-trim</code></td><td>42.96%</td><td>45.16%</td><td>yes</td></tr>
+<tr><td><strong>L9</strong> (<code>max</code>)</td><td>+ <code>graph</code>, <code>foundation-models</code></td><td>42.96%</td><td>45.16%</td><td>yes</td></tr>
+<tr><td><strong><code>recommended</code></strong></td><td><code>aggressive</code> &minus; <code>llmlingua</code> (+ <code>TAMP_MIN_SIZE=1024</code>)</td><td>42.96% (79.95%*)</td><td>45.16% (79.95%*)</td><td>yes</td></tr>
 </table>
+<p style="font-size: 9pt; color: #555; margin-top: -0.4rem;">*79.95% (62.92% local-only) measured on the 9-scenario, 40&ndash;46&nbsp;KB autoresearch fact-retention corpus (20/20 QA retained); micro-fixtures above are &le;18&nbsp;KB single-turn payloads.</p>
 
 <div class="figure">
 <svg viewBox="0 0 600 260" xmlns="http://www.w3.org/2000/svg" style="font-family:system-ui,sans-serif">
@@ -88,63 +90,71 @@
 <text x="50" y="69" text-anchor="end" font-size="9" fill="#666">40%</text>
 <line x1="55" y1="30" x2="580" y2="30" stroke="#e6e6e6" stroke-width="0.5"/>
 <text x="50" y="33" text-anchor="end" font-size="9" fill="#666">50%</text>
-<!-- L1 25.92 -->
+<!-- L1 25.93 -->
 <rect x="68" y="116.7" width="42" height="93.3" fill="#2d7d46" rx="2"/>
 <text x="89" y="111" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">25.9%</text>
 <text x="89" y="226" text-anchor="middle" font-size="9" fill="#333">L1</text>
-<!-- L2 26.49 -->
+<!-- L2 26.50 -->
 <rect x="126" y="114.6" width="42" height="95.4" fill="#2d7d46" rx="2"/>
 <text x="147" y="109" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">26.5%</text>
 <text x="147" y="226" text-anchor="middle" font-size="9" fill="#333">L2</text>
-<!-- L3 26.71 -->
+<!-- L3 26.72 -->
 <rect x="184" y="113.8" width="42" height="96.2" fill="#2d7d46" rx="2"/>
 <text x="205" y="108" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">26.7%</text>
 <text x="205" y="226" text-anchor="middle" font-size="9" fill="#333">L3</text>
-<!-- L4 26.71 -->
-<rect x="242" y="113.8" width="42" height="96.2" fill="#2d7d46" rx="2"/>
-<text x="263" y="108" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">26.7%</text>
+<!-- L4 28.22 -->
+<rect x="242" y="108.4" width="42" height="101.6" fill="#2d7d46" rx="2"/>
+<text x="263" y="103" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">28.2%</text>
 <text x="263" y="226" text-anchor="middle" font-size="9" fill="#333">L4</text>
-<!-- L5 47.56 -->
-<rect x="300" y="38.8" width="42" height="171.2" fill="#2d7d46" rx="2"/>
-<text x="321" y="33" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">47.6%</text>
+<!-- L5 45.12 -->
+<rect x="300" y="47.6" width="42" height="162.4" fill="#1a5c9e" rx="2"/>
+<text x="321" y="42" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">45.1%</text>
 <text x="321" y="226" text-anchor="middle" font-size="9" fill="#333">L5</text>
-<!-- L6 47.56 -->
-<rect x="358" y="38.8" width="42" height="171.2" fill="#1a5c9e" rx="2"/>
-<text x="379" y="33" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">47.6%</text>
+<!-- L6 45.16 -->
+<rect x="358" y="47.4" width="42" height="162.6" fill="#1a5c9e" rx="2"/>
+<text x="379" y="42" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">45.2%</text>
 <text x="379" y="226" text-anchor="middle" font-size="9" fill="#333">L6</text>
-<!-- L7 47.56 -->
-<rect x="416" y="38.8" width="42" height="171.2" fill="#1a5c9e" rx="2"/>
-<text x="437" y="33" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">47.6%</text>
+<!-- L7 45.16 -->
+<rect x="416" y="47.4" width="42" height="162.6" fill="#1a5c9e" rx="2"/>
+<text x="437" y="42" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">45.2%</text>
 <text x="437" y="226" text-anchor="middle" font-size="9" fill="#333">L7</text>
-<!-- L8 47.61 -->
-<rect x="474" y="38.6" width="42" height="171.4" fill="#1a5c9e" rx="2"/>
-<text x="495" y="33" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">47.6%</text>
+<!-- L8 45.16 -->
+<rect x="474" y="47.4" width="42" height="162.6" fill="#1a5c9e" rx="2"/>
+<text x="495" y="42" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">45.2%</text>
 <text x="495" y="226" text-anchor="middle" font-size="9" fill="#333">L8</text>
-<!-- L9 47.61 -->
-<rect x="532" y="38.6" width="42" height="171.4" fill="#1a5c9e" rx="2"/>
-<text x="553" y="33" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">47.6%</text>
+<!-- L9 45.16 -->
+<rect x="532" y="47.4" width="42" height="162.6" fill="#1a5c9e" rx="2"/>
+<text x="553" y="42" text-anchor="middle" font-size="8.5" fill="#222" font-weight="600">45.2%</text>
 <text x="553" y="226" text-anchor="middle" font-size="9" fill="#333">L9</text>
 <text x="20" y="120" text-anchor="middle" font-size="10" fill="#333" transform="rotate(-90 20 120)">Tokens Saved (%)</text>
-<g transform="translate(72,238)"><rect width="10" height="10" fill="#2d7d46"/><text x="14" y="9" font-size="9" fill="#333">lossless floor</text><rect x="100" width="10" height="10" fill="#1a5c9e"/><text x="114" y="9" font-size="9" fill="#333">lossy ceiling</text></g>
+<g transform="translate(72,238)"><rect width="10" height="10" fill="#2d7d46"/><text x="14" y="9" font-size="9" fill="#333">lossless floor (L1&ndash;L4)</text><rect x="132" width="10" height="10" fill="#1a5c9e"/><text x="146" y="9" font-size="9" fill="#333">lossy tier (L5&ndash;L9)</text></g>
 </svg>
-<p class="figure-caption">Figure 1. Tokens saved by ladder level. The lossless floor (L1&ndash;L4) caps at ~27%; L5 unlocks the 47.6% tier by enabling TOON, prune, and read-diff simultaneously.</p>
+<p class="figure-caption">Figure 1. v0.9.1 canonical ladder token savings on the 12 micro-fixtures (offline). L4 (conservative) brings TOON into the lossless floor at 28.2%; L5 (balanced) unlocks prune, read-diff, and llmlingua at 45.1%.</p>
 </div>
 
-<h2>Methodology (two paragraphs)</h2>
+<h2>Recommended Defaults (Autoresearch Study)</h2>
 
-<p>We evaluated 18 compression configurations (3 presets, 1 v0.5 whitelist baseline, 5 leave-one-out variants, 9 ladder levels) against 12 scenarios in live A/B mode. Each (config, scenario) pair issued two real calls through OpenRouter using <code>anthropic/claude-haiku-4.5</code> as the judge so that token accounting and quality verdicts come from a model separate from the compression target. Payloads covered small and large JSON, tabular data, source code, line-numbered Read output, errors, multi-turn dialogues, lockfiles, and a duplicate-read fixture. The full protocol, fixtures, and 216 A/B outcomes are committed at <code>bench/results/level-sweep.json</code>.</p>
+<table>
+<caption>14-iteration fact-retention study (9 scenarios including 40&ndash;46&nbsp;KB payloads, 20 planted facts, <code>deepseek-v4-flash</code> judge).</caption>
+<tr><th>Configuration</th><th><code>min_size</code></th><th>Token Savings</th><th>QA Retained</th><th>Gate</th></tr>
+<tr><td>Shipped default (L5)</td><td>200</td><td>10.03%</td><td>18/20</td><td>fail</td></tr>
+<tr><td>L5, <code>min_size</code> raised</td><td>1024</td><td>9.62%</td><td>20/20</td><td>pass</td></tr>
+<tr><td>Aggressive (L8)</td><td>1024</td><td>68.51%</td><td>20/20</td><td>pass</td></tr>
+<tr><td><strong><code>recommended</code> (Aggressive &minus; <code>llmlingua</code>)</strong></td><td><strong>1024</strong></td><td><strong>79.95%</strong></td><td><strong>20/20</strong></td><td><strong>pass</strong></td></tr>
+<tr><td><code>recommended</code>, local only (no network backends)</td><td>1024</td><td>62.92%</td><td>20/20</td><td>pass</td></tr>
+</table>
 
-<p>Configurations were arranged in three orthogonal cuts. The <strong>level ladder</strong> (L1&ndash;L9) builds up stage sets cumulatively. The <strong>leave-one-out</strong> sweep drops one of the new-in-v0.8 stages at a time from the aggressive preset to measure marginal contribution. The <strong>v0.5 baseline</strong> reproduces the v0.5-era stage list as a regression anchor. Quality is scored by a <code>qualityOK</code> match function applied to control and treatment responses; a single failure would be reported here.</p>
+<h2>Offline Retrieval Quality (<code>bm25-trim</code>) &amp; v0.9.1 Hardening</h2>
 
-<h2>Leave-One-Out Findings</h2>
+<p>Across 15 multi-language source-code fixtures (JS, TS, Python, Go, Rust) with gold definitions buried at ~85% depth inside ~5,000-token files trimmed to a 4,096-token budget (<code>bench/retrieval-eval.js</code>), v0.9.1&rsquo;s subtoken-and-code-chunk ranker improves mean <code>NDCG@10</code> from <strong>0.441 &rarr; 0.931</strong>, mean recall from <strong>46.7% &rarr; 100.0%</strong>, and preserves <strong>100.0% of target definitions</strong>.</p>
 
-<p>Only <code>cmd-strip</code> shows a measurable marginal contribution (&minus;0.20% bytes when dropped from aggressive). <code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, and <code>bm25-trim</code> all register exactly 0.00% delta. This is not evidence they do nothing &mdash; they are session-scoped stages that only fire across multiple requests (cache hits, re-reads, progressive reveal, ranked retrieval from history). Single-turn A/B fixtures cannot exercise those pathways.</p>
+<p>v0.9.1 also adds three opt-in multimodal/eviction stages (<code>px-render</code>, <code>stale-images</code>, <code>stale-inputs</code>) for 20 stages total, extends <code>read-diff</code>, <code>stale-images</code>, and <code>stale-inputs</code> across Anthropic, OpenAI Chat, OpenAI Responses (Codex), and Gemini/Kimi, and ships 20 autonomous hardening cycles covering recursive <code>tool_use.input</code> disclosure rehydration, Brotli decompression-bomb and symlink safety, strict port/PID lifecycle bounds, true LRU session-graph eviction, and zero-secret-egress guards (<strong>1,094 tests passing</strong>).</p>
 
-<h2>Limitations</h2>
+<h2>Limitations &amp; Reproducibility</h2>
 
-<p>The 12 scenarios are single-turn and below ~18 KB. Four of the five new v0.8 stages are session-scoped and cannot be measured on this corpus &mdash; the L9 vs v0.5 baseline delta (+0.24 percentage points) is an artifact of that measurement gap, not a claim that the new stages are idle. Session-replay fixtures that exercise re-reads, Brotli-cache hits, and multi-turn disclosure are the top item on the next benchmark iteration. Results also depend on a single judge (Sonnet Haiku 4.5) and a single provider route (OpenRouter); cross-judge triangulation remains future work.</p>
+<p>The 12 micro-fixtures in Sections 3&ndash;7 are single-turn and &le;18&nbsp;KB, so session-scoped stages (<code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, <code>graph</code>, <code>stale-inputs</code>, <code>stale-images</code>) register 0.00% delta there. Sections 8 and 9 directly test large payloads (40&ndash;46&nbsp;KB) and code retrieval; a full multi-turn session-replay harness remains future work. Reproduce offline with <code>node bench/runner.js --sweep &amp;&amp; node bench/retrieval-eval.js --write &amp;&amp; node bench/render.js</code>, or live with <code>OPENROUTER_API_KEY</code> via <code>node bench/runner.js --sweep --live</code>.</p>
 
-<p class="footer">Full paper: <a href="/whitepaper.pdf">whitepaper.pdf</a> &middot; Raw data: <code>bench/results/level-sweep.json</code> &middot; Reproduce: <code>node bench/runner.js --sweep --live</code></p>
+<p class="footer">Full paper: <a href="/whitepaper.pdf">whitepaper.pdf</a> &middot; Raw data: <code>bench/results/level-sweep.json</code>, <code>bench/results/level-sweep-dry.json</code>, <code>bench/results/retrieval-eval.json</code> &middot; <a href="/">tamp.dev</a></p>
 
 </body>
 </html>

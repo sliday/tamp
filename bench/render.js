@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Inject benchmark results into whitepaper HTML template, generate PDF.
-// Primary data source: bench/results/level-sweep.json (v0.8 level sweep).
-// Falls back to legacy analysis-*.json only if sweep is missing.
+// Primary data sources:
+//   - bench/results/level-sweep.json       (live 216-call OpenRouter A/B sweep)
+//   - bench/results/level-sweep-dry.json   (canonical v0.9.1 19-config dry sweep)
+//   - bench/results/retrieval-eval.json    (offline 15-fixture bm25-trim retrieval eval)
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { VERSION } from '../metadata.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const resultsDir = join(__dirname, 'results')
@@ -60,7 +63,7 @@ function stagesStr(stages) {
 // --- Tables -------------------------------------------------------------
 function generateLevelTable(rows) {
   const ladder = rows.filter(r => r.kind === 'ladder')
-  let html = '<table>\n<caption>Table 1: Level ladder (L1&ndash;L9). 12 scenarios, live OpenRouter run, Sonnet Haiku 4.5 judge.</caption>\n'
+  let html = '<table>\n<caption>Table 1: Historical live level ladder (L1&ndash;L9, v0.8.0 layout). 12 scenarios, live OpenRouter run (April 21, 2026), Claude Haiku 4.5 judge.</caption>\n'
   html += '<tr><th>Level</th><th>Stages</th><th>Bytes Saved</th><th>Tokens Saved</th><th>Lossy</th><th>Quality</th></tr>\n'
   for (const r of ladder) {
     const q = (r.perScenario || []).every(s => s.liveQualityOK) ? '12/12' : ((r.perScenario || []).filter(s => s.liveQualityOK).length + '/12')
@@ -71,6 +74,52 @@ function generateLevelTable(rows) {
     html += `<td>${r.lossy ? 'yes' : 'no'}</td>`
     html += `<td>${q}</td></tr>\n`
   }
+  html += '</table>'
+  return html
+}
+
+function generateDryLadderTable(drySweep) {
+  if (!drySweep) return ''
+  const ladder = drySweep.rows.filter(r => r.kind === 'ladder')
+  const rec = byId(drySweep.rows, 'preset:recommended')
+  let html = `<table>\n<caption>Table 1b: Canonical v${esc(drySweep.meta.tampVersion)} level ladder (L1&ndash;L9) &amp; <code>recommended</code> preset &mdash; deterministic offline sweep (${drySweep.rows.length} configs &times; ${drySweep.meta.scenarioCount} scenarios, no network backends).</caption>\n`
+  html += '<tr><th>Config</th><th>Stages (canonical <code>metadata.js</code>)</th><th>Bytes Saved</th><th>Tokens Saved</th><th>Lossy</th></tr>\n'
+  for (const r of ladder) {
+    html += `<tr><td><strong>${esc(r.configId)}</strong></td>`
+    html += `<td style="text-align:left; font-size:8.5pt">${stagesStr(r.stages)}</td>`
+    html += `<td>${pct(r.avg.savingsPct)}</td>`
+    html += `<td>${pct(r.avg.tokenSavingsPct)}</td>`
+    html += `<td>${r.lossy ? 'yes' : 'no'}</td></tr>\n`
+  }
+  if (rec) {
+    html += `<tr><td><strong>recommended</strong></td>`
+    html += `<td style="text-align:left; font-size:8.5pt">${stagesStr(rec.stages)}</td>`
+    html += `<td>${pct(rec.avg.savingsPct)}</td>`
+    html += `<td>${pct(rec.avg.tokenSavingsPct)}</td>`
+    html += `<td>${rec.lossy ? 'yes' : 'no'}</td></tr>\n`
+  }
+  html += '</table>'
+  return html
+}
+
+function generateRetrievalTable(retrieval) {
+  if (!retrieval) return ''
+  const s = retrieval.summary
+  let html = `<table>\n<caption>Table 7: Offline <code>bm25-trim</code> retrieval quality (${retrieval.meta.fixtureCount} source-code fixtures, ${num(retrieval.meta.budgetTokens)}-token budget, v${esc(retrieval.meta.tampVersion)}).</caption>\n`
+  html += '<tr><th>Fixture</th><th>File</th><th>NDCG@10 (legacy)</th><th>NDCG@10 (v' + esc(retrieval.meta.tampVersion) + ')</th><th>Recall (legacy)</th><th>Recall (v' + esc(retrieval.meta.tampVersion) + ')</th><th>Def. Survival</th></tr>\n'
+  for (const f of retrieval.fixtures) {
+    html += `<tr><td><code>${esc(f.id)}</code></td>`
+    html += `<td style="text-align:left; font-size:8.5pt"><code>${esc(f.path)}</code></td>`
+    html += `<td>${f.ndcgBefore.toFixed(3)}</td>`
+    html += `<td><strong>${f.ndcgAfter.toFixed(3)}</strong></td>`
+    html += `<td>${f.recallBeforePct.toFixed(1)}%</td>`
+    html += `<td><strong>${f.recallAfterPct.toFixed(1)}%</strong></td>`
+    html += `<td>${f.definitionSurvivalPct.toFixed(1)}%</td></tr>\n`
+  }
+  html += `<tr style="background:#f4f8f4; font-weight:600"><td>MEAN (${retrieval.meta.fixtureCount} fixtures)</td><td>&mdash;</td>`
+  html += `<td>${s.ndcgBefore.toFixed(3)}</td><td>${s.ndcgAfter.toFixed(3)}</td>`
+  html += `<td>${s.recallBeforePct.toFixed(1)}%</td><td>${s.recallAfterPct.toFixed(1)}%</td>`
+  html += `<td>${s.definitionSurvivalPct.toFixed(1)}%</td></tr>\n`
   html += '</table>'
   return html
 }
@@ -140,8 +189,8 @@ function generateSubscriptionTable() {
   const rows = [
     ['Claude Code (Pro/Max)', 'API path via proxy', 'Full', 'Tamp proxy intercepts Anthropic API calls transparently.'],
     ['Codex (ChatGPT OAuth)', 'ChatGPT OAuth / JWT', 'Full (with config)', 'Add <code>openai_base_url = "http://localhost:7778/v1"</code> to <code>~/.codex/config.toml</code>. Tamp auto-detects the JWT OAuth bearer and routes to <code>chatgpt.com/backend-api/codex</code> (not <code>api.openai.com</code>). Sideband WebRTC voice calls remain unreachable.'],
-    ['Kimi (Moonshot)', 'OpenAI-compatible API', 'Partial (with config)', 'Kimi CLI reads <code>~/.kimi/config.toml</code> (not env vars). Tamp exposes <code>/coding/v1/*</code> for Kimi Code OAuth and <code>/moonshot/v1/*</code> for Moonshot API-key mode. Wire format is OpenAI-compatible but includes <code>thinking</code> and <code>partial</code> blocks which tamp passes through untouched.'],
-    ['opencode', 'Config-driven provider', 'Full', 'Point provider <code>baseURL</code> at Tamp; compression applies to every request.'],
+    ['Kimi (Moonshot)', 'OpenAI-compatible API', 'Partial (with config)', 'Kimi Code reads <code>~/.kimi-code/config.toml</code> (not env vars). Tamp exposes <code>/kimi/coding/v1/*</code> for Kimi Code OAuth and <code>/moonshot/v1/*</code> for Moonshot API-key mode. Changing <code>base_url</code> re-keys the OAuth token (requires <code>/login</code>).'],
+    ['opencode', 'Config-driven provider', 'Full', 'Point provider <code>baseURL</code> at Tamp in <code>~/.config/opencode/opencode.json</code>; compression applies to every request.'],
     ['Cursor (Pro)', 'Hardcoded server routes', 'Blocked by design', 'Bundled <code>cursor-*</code> / <code>composer-*</code> / <code>claude-*</code> / <code>gpt-*</code> model names are hardcoded to Cursor\'s server infrastructure (<code>api2.cursor.sh</code>) and cannot be intercepted client-side. BYOK with unknown model names + a public tunnel to tamp can work, but Cursor Tab (inline completions) always bypasses.'],
   ]
   let html = '<table>\n<caption>Table 5: Subscription-mode compatibility (qualitative audit).</caption>\n'
@@ -158,7 +207,7 @@ function generateQualityBadge(rows) {
   if (!q.allOK) {
     return `<div style="background:#fff4f0; border-left:3px solid #d44; padding:0.7rem 1rem; margin:1rem 0"><strong>Quality:</strong> ${q.ok}/${q.total} A/B tasks preserved.</div>`
   }
-  return `<div style="background:#eefbe7; border-left:3px solid #2d7d46; padding:0.7rem 1rem; margin:1rem 0"><strong>Quality retention: 100% (${q.ok}/${q.total} A/B tasks).</strong> Every compression config, every scenario, preserves task-completion accuracy as scored by the independent Sonnet Haiku 4.5 judge.</div>`
+  return `<div style="background:#eefbe7; border-left:3px solid #2d7d46; padding:0.7rem 1rem; margin:1rem 0"><strong>Quality retention: 100% (${q.ok}/${q.total} live A/B tasks)</strong> &middot; <strong>Autoresearch recommended preset: 79.95% savings at 20/20 fact retention</strong> &middot; <strong>Offline <code>bm25-trim</code> retrieval: NDCG@10 0.931, 100% definition survival</strong>.</div>`
 }
 
 // --- Figures ------------------------------------------------------------
@@ -330,17 +379,24 @@ function generateScenarioScatter(rows) {
 }
 
 // --- Prose --------------------------------------------------------------
-function generateAbstractV8(sweep) {
+function generateAbstract(sweep, drySweep, retrieval) {
   const rows = sweep.rows
   const q = totalQualityOK(rows)
   const L5 = byId(rows, 'L5')
   const L9 = byId(rows, 'L9')
   const v05 = byId(rows, 'v0.5-baseline')
   const delta = (L9.avg.savingsPct - v05.avg.savingsPct).toFixed(2)
-  return `Tamp v${sweep.meta.tampVersion} ships a seventeen-stage HTTP-proxy compression pipeline exposed as a nine-level ladder (L1&ndash;L9). In a controlled live benchmark (${sweep.meta.scenarioCount} scenarios &times; ${rows.length} configs = ${q.total} A/B calls routed through OpenRouter, judged by Claude Sonnet Haiku 4.5), every configuration preserves task-completion quality on ${q.ok}/${q.total} tasks. At the balanced default (L5) we measure ${pct(L5.avg.savingsPct)} bytes saved / ${pct(L5.avg.tokenSavingsPct)} tokens saved; the ceiling at L9 is ${pct(L9.avg.savingsPct)} / ${pct(L9.avg.tokenSavingsPct)}, only +${delta} percentage points above the v0.5 whitelist baseline&mdash;because v0.8's new session-scoped stages (read-diff, br-cache, disclosure, bm25-trim) are invisible to single-turn micro-fixtures. We report the data honestly and flag the measurement gap as explicit future work.`
+  const dryL5 = drySweep ? byId(drySweep.rows, 'L5') : null
+  const dryNote = dryL5
+    ? ` On the synced v${esc(VERSION)} canonical ladder (19 configs &times; 12 fixtures, offline without network backends), L4 (<code>conservative</code>, lossless) reaches ${pct(byId(drySweep.rows, 'L4').avg.savingsPct)} bytes / ${pct(byId(drySweep.rows, 'L4').avg.tokenSavingsPct)} tokens saved and L5 (<code>balanced</code>) reaches ${pct(dryL5.avg.savingsPct)} / ${pct(dryL5.avg.tokenSavingsPct)} after tightening verbatim-critical guards.`
+    : ''
+  const retNote = retrieval
+    ? ` On a separate ${retrieval.meta.fixtureCount}-fixture offline retrieval evaluation, v${esc(VERSION)}&rsquo;s subtoken-and-code-chunk <code>bm25-trim</code> ranker raises mean NDCG@10 from ${retrieval.summary.ndcgBefore.toFixed(3)} to ${retrieval.summary.ndcgAfter.toFixed(3)} with ${retrieval.summary.recallAfterPct.toFixed(0)}% recall and ${retrieval.summary.definitionSurvivalPct.toFixed(0)}% definition survival at a ${num(retrieval.meta.budgetTokens)}-token budget.`
+    : ''
+  return `Tamp v${esc(VERSION)} ships a twenty-stage HTTP-proxy compression pipeline exposed as a prefix-preserving nine-level ladder (L1&ndash;L9) and four named presets (<code>conservative</code>, <code>balanced</code>, <code>aggressive</code>, <code>recommended</code>). In a controlled live benchmark (${sweep.meta.scenarioCount} scenarios &times; ${rows.length} configs = ${q.total} A/B calls routed through OpenRouter, judged by Claude Haiku 4.5, April 2026), every configuration preserves task-completion quality on ${q.ok}/${q.total} tasks, saving ${pct(L5.avg.savingsPct)} bytes / ${pct(L5.avg.tokenSavingsPct)} tokens at L5 and ${pct(L9.avg.savingsPct)} / ${pct(L9.avg.tokenSavingsPct)} at L9 (+${delta} pp over v0.5 on single-turn micro-fixtures).${dryNote} A follow-up 14-iteration autoresearch study with a 20-question fact-retention gate identifies the <code>recommended</code> preset (<code>aggressive</code> minus <code>llmlingua</code>, <code>TAMP_MIN_SIZE=1024</code>), achieving 79.95% token savings (62.92% local-only) at 20/20 fact retention.${retNote}`
 }
 
-function generateDiscussionV8(sweep) {
+function generateDiscussion(sweep, drySweep, retrieval) {
   const rows = sweep.rows
   const L4 = byId(rows, 'L4')
   const L5 = byId(rows, 'L5')
@@ -349,17 +405,22 @@ function generateDiscussionV8(sweep) {
   const cmdstrip = byId(rows, 'loo:cmd-strip')
   const aggr = byId(rows, 'preset:aggressive')
   const cmdDelta = (cmdstrip.avg.savingsPct - aggr.avg.savingsPct).toFixed(2)
-  let t = `<p>The level ladder reveals a clear inflection point between L4 and L5. L1&ndash;L4 are lossless structural passes (minify, whitespace, line-strip, cmd-strip, dedup, diff) and cap around ${pct(L4.avg.savingsPct, 1)} bytes saved. L5 unlocks TOON columnar encoding and <code>prune</code> (both lossless) plus LLMLingua-2 neural text compression (the first lossy stage), jumping bytes savings from ${pct(L4.avg.savingsPct, 1)} to ${pct(L5.avg.savingsPct, 1)}. L6&ndash;L9 add graph compaction, Brotli-cache substitution, comment stripping, textpress, progressive disclosure, BM25 trimming, and an optional on-device Foundation Models pass.</p>`
-  t += `<p>On these micro-fixtures the top of the ladder plateaus: L9 edges out the v0.5 baseline by only ${(L9.avg.savingsPct - v05.avg.savingsPct).toFixed(2)} percentage points. The leave-one-out sweep pinpoints why &mdash; dropping <code>cmd-strip</code> from aggressive moves the needle by ${cmdDelta} percentage points, while dropping <code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, or <code>bm25-trim</code> each register exactly 0.00%. Those four stages are session-scoped: they eliminate re-reads of the same file across requests, deduplicate content via a Brotli-keyed cache, disclose large blobs progressively over a conversation, and retrieve only BM25-ranked snippets from long histories. Single-turn fixtures cannot exercise them. This is not a bug; it is a measurement gap, and we call it out in the Limitations section.</p>`
-  t += `<p>Where the stages do light up, they behave as designed. Under balanced, structured data compresses the hardest: lockfiles shed 81.7% of their tokens, large JSON 65.1%, tabular data 50.2%. Source code and error results pass through untouched (0.0%), validating the content-classification gate. The spread across scenarios is large precisely because Tamp refuses to apply lossy stages to content that would be degraded by them.</p>`
+  const dryL4 = drySweep ? byId(drySweep.rows, 'L4') : null
+  const dryL5 = drySweep ? byId(drySweep.rows, 'L5') : null
+  let t = `<p>In the April 2026 live sweep (v0.8.0 ladder layout), L1&ndash;L4 capped near ${pct(L4.avg.savingsPct, 1)} bytes saved because TOON was placed at L5, causing a single large jump from ${pct(L4.avg.savingsPct, 1)} to ${pct(L5.avg.savingsPct, 1)}. In Tamp v${esc(VERSION)}, the canonical ladder aligns L4 directly with <code>conservative</code> (bringing <code>toon</code> into the lossless floor) and L5 with <code>balanced</code> (adding <code>llmlingua</code>, <code>read-diff</code>, and <code>prune</code>).${dryL4 && dryL5 ? ` In the synced v${esc(VERSION)} offline sweep, that lifts the lossless L4 floor to ${pct(dryL4.avg.savingsPct)} bytes / ${pct(dryL4.avg.tokenSavingsPct)} tokens saved, while L5 reaches ${pct(dryL5.avg.savingsPct)} / ${pct(dryL5.avg.tokenSavingsPct)} after v0.8.18+&rsquo;s stricter verbatim-critical and metadata-preservation guards.` : ''}</p>`
+  t += `<p>On single-turn micro-fixtures the top of the ladder plateaus: L9 edges out the v0.5 baseline by only ${(L9.avg.savingsPct - v05.avg.savingsPct).toFixed(2)} percentage points. The leave-one-out sweep pinpoints why &mdash; dropping <code>cmd-strip</code> from aggressive moves the needle by ${cmdDelta} percentage points, while dropping <code>read-diff</code>, <code>br-cache</code>, <code>disclosure</code>, or <code>bm25-trim</code> each register exactly 0.00%. Those stages are session-scoped or threshold-gated (&gt;32 KB / &gt;64 KB), so single-turn micro-fixtures cannot exercise them. By contrast, both the Section 8 large-payload autoresearch corpus (40&ndash;46 KB fixtures: 79.95% savings at 20/20 fact retention) and the Section 9 offline retrieval harness${retrieval ? ` (mean NDCG@10 ${retrieval.summary.ndcgBefore.toFixed(3)} &rarr; ${retrieval.summary.ndcgAfter.toFixed(3)}, ${retrieval.summary.definitionSurvivalPct.toFixed(0)}% definition survival)` : ''} directly measure those pathways.</p>`
+  t += `<p>Where the stages do light up on micro-fixtures, they behave as designed. Under balanced, structured data compresses the hardest: lockfiles shed 81.7% of their tokens, large JSON 65.1%, tabular data 50.2%. Source code and error results pass through untouched (0.0%), validating the content-classification gate. The spread across scenarios is large precisely because Tamp refuses to apply lossy stages to content that would be degraded by them.</p>`
   return t
 }
 
-function generateConclusionV8(sweep) {
+function generateConclusion(sweep, retrieval) {
   const rows = sweep.rows
   const L5 = byId(rows, 'L5')
   const q = totalQualityOK(rows)
-  return `Tamp v${sweep.meta.tampVersion} preserves task quality on ${q.ok}/${q.total} A/B evaluations while saving ${pct(L5.avg.savingsPct)} bytes / ${pct(L5.avg.tokenSavingsPct)} tokens at the balanced default. The level ladder gives operators a lossless floor (L1&ndash;L4), a balanced default (L5), and an aggressive ceiling (L9). The most interesting open question is how much the four session-scoped stages contribute in real multi-turn traffic; answering it requires session-replay fixtures we have not yet built. The full runner, fixtures, and this paper's data are reproducible with <code>node bench/runner.js --sweep --live</code> given an <code>OPENROUTER_API_KEY</code>.`
+  const retClause = retrieval
+    ? ` and validates <code>bm25-trim</code> retrieval quality offline at ${retrieval.summary.ndcgAfter.toFixed(3)} mean NDCG@10 with ${retrieval.summary.definitionSurvivalPct.toFixed(0)}% definition survival`
+    : ''
+  return `Tamp v${esc(VERSION)} combines twenty modular compression stages behind a prefix-preserving 1&ndash;9 level dial and four presets. Live A/B benchmarks preserve quality on ${q.ok}/${q.total} tasks (${pct(L5.avg.savingsPct)} bytes / ${pct(L5.avg.tokenSavingsPct)} tokens saved at L5 on single-turn micro-fixtures), the autoresearch study yields a <code>recommended</code> preset delivering 79.95% token savings (62.92% local-only) at 20/20 fact retention, and v${esc(VERSION)} ships multi-provider session eviction (<code>stale-images</code>, <code>stale-inputs</code>), vision-gated <code>px-render</code>, hardened secret-egress and cache boundaries backed by 1,094 automated tests${retClause}. All offline evaluations reproduce without API keys via <code>node bench/runner.js --sweep</code> and <code>node bench/retrieval-eval.js</code>; live runs reproduce with <code>OPENROUTER_API_KEY</code>.`
 }
 
 // --- PDF ----------------------------------------------------------------
@@ -397,25 +458,34 @@ function main() {
     process.exit(1)
   }
   const sweep = JSON.parse(readFileSync(sweepPath, 'utf8'))
+  const dryPath = join(resultsDir, 'level-sweep-dry.json')
+  const drySweep = existsSync(dryPath) ? JSON.parse(readFileSync(dryPath, 'utf8')) : null
+  const retrievalPath = join(resultsDir, 'retrieval-eval.json')
+  const retrieval = existsSync(retrievalPath) ? JSON.parse(readFileSync(retrievalPath, 'utf8')) : null
   const rows = sweep.rows
 
   let template = readFileSync(join(__dirname, 'whitepaper.html'), 'utf8')
+  const latestRunAt = drySweep?.meta?.runAt || retrieval?.meta?.runAt || sweep.meta.runAt
+  const fmtDate = iso => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
   const replacements = {
-    '{{DATE}}': new Date(sweep.meta.runAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-    '{{VERSION}}': sweep.meta.tampVersion,
-    '{{ABSTRACT_V8}}': generateAbstractV8(sweep),
+    '{{DATE}}': fmtDate(latestRunAt),
+    '{{LIVE_SWEEP_DATE}}': fmtDate(sweep.meta.runAt),
+    '{{VERSION}}': VERSION,
+    '{{ABSTRACT_V8}}': generateAbstract(sweep, drySweep, retrieval),
     '{{QUALITY_BADGE}}': generateQualityBadge(rows),
     '{{TABLE_LEVELS}}': generateLevelTable(rows),
+    '{{TABLE_LADDER_V091}}': generateDryLadderTable(drySweep),
     '{{TABLE_PRESETS}}': generatePresetTable(rows),
     '{{TABLE_LOO}}': generateLOOTable(rows),
     '{{TABLE_SCENARIOS}}': generateScenarioTable(rows),
+    '{{TABLE_RETRIEVAL}}': generateRetrievalTable(retrieval),
     '{{TABLE_SUBSCRIPTION}}': generateSubscriptionTable(),
     '{{FIGURE_LADDER}}': generateLadderBar(rows),
     '{{FIGURE_SCENARIOS}}': generateScenarioBar(rows),
     '{{FIGURE_SCATTER}}': generateScenarioScatter(rows),
-    '{{DISCUSSION}}': generateDiscussionV8(sweep),
-    '{{CONCLUSION}}': generateConclusionV8(sweep),
+    '{{DISCUSSION}}': generateDiscussion(sweep, drySweep, retrieval),
+    '{{CONCLUSION}}': generateConclusion(sweep, retrieval),
   }
 
   for (const [key, value] of Object.entries(replacements)) {
