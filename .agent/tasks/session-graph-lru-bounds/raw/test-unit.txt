@@ -1,0 +1,63 @@
+$ node --test test/session-graph.test.js
+▶ deriveSessionKey
+  ✔ returns stable 16-char hex for same authorization header (1.173ms)
+  ✔ returns distinct keys for distinct auth headers (0.060334ms)
+  ✔ falls back to x-api-key when authorization is missing (0.105583ms)
+  ✔ returns null when no auth header present (0.040041ms)
+  ▶ conversation scoping (prevents cross-conversation cache leakage)
+    ✔ same token but different conversation => different keys (0.75225ms)
+    ✔ distinguishes conversations even behind a long shared system prompt (0.092042ms)
+    ✔ same conversation stays stable across turns (first turn is immutable) (0.114167ms)
+    ✔ distinguishes conversations that differ only in system prompt (0.095625ms)
+    ✔ no body => stable token-only key (backward compatible) (0.155292ms)
+    ✔ is invariant to moving cache_control breakpoints on system and first turn (0.209209ms)
+    ✔ isolates OpenAI Chat / Kimi conversations sharing messages[0] system prompt (0.068458ms)
+    ✔ conversationSeed returns empty string for null or empty body (0.027584ms)
+  ✔ conversation scoping (prevents cross-conversation cache leakage) (1.751833ms)
+✔ deriveSessionKey (3.734417ms)
+▶ createSessionStore
+  ✔ returns same bucket for same key within TTL (0.10575ms)
+  ✔ returns distinct buckets for distinct keys (0.027042ms)
+  ✔ returns null for null/empty key (0.020708ms)
+  ✔ prune drops buckets older than TTL (22.530166ms)
+  ✔ evicts oldest when maxSessions exceeded (0.071834ms)
+  ✔ evicts truly least-recently-used session when older session is refreshed (0.038541ms)
+  ✔ passes maxRefs through to created buckets and defaults to 2000 (0.102458ms)
+  ✔ falls back to default maxSessions (50) and maxRefs (2000) for invalid values (0.940625ms)
+✔ createSessionStore (23.9105ms)
+▶ graphDeduplicateTargets
+  ✔ leaves first occurrence alone, replaces second with ref marker (0.131ms)
+  ✔ skips targets smaller than minBytes threshold (0.035042ms)
+  ✔ skips already-compressed, dedup, diffed, or skip targets (0.044792ms)
+  ✔ isolates refs between distinct session buckets (0.039666ms)
+  ✔ no-ops when bucket is null (0.026792ms)
+  ✔ assigns sequential ref ids across distinct payloads (0.047208ms)
+  ✔ evicts least-recently-used ref when maxRefs is exceeded and preserves monotonic ids (0.0635ms)
+  ✔ falls back to default maxRefs on plain bucket objects without maxRefs (0.041833ms)
+✔ graphDeduplicateTargets (0.491625ms)
+ℹ tests 28
+ℹ suites 4
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62.371709
+
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+
+ℹ tests 1077
+ℹ suites 243
+ℹ pass 1077
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+bm25-trim retrieval quality (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | MEAN Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS
+(exit 0)

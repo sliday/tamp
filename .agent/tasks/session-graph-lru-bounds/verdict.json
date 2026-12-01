@@ -1,0 +1,50 @@
+{
+  "task_id": "session-graph-lru-bounds",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified in session-graph.js (L4-15, L24-41): normalizePositiveInt validates maxSessions/maxRefs with Number.isSafeInteger(value) && value > 0 (fallbacks 50 and 2000), getBucket hit updates bucket.lastSeen = Date.now() and refreshes Map order via store.delete(key); store.set(key, bucket), miss evicts via while (store.size >= resolvedMaxSessions), and createSessionBucket receives maxRefs: resolvedMaxRefs. Confirmed by node --test test/session-graph.test.js (28/28 pass)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified in session-graph.js (L5, L49-67, L118-153): MAX_REFS = 2000, createSessionBucket validates maxRefs and exposes bucket.maxRefs, graphDeduplicateTargets refreshes LRU order on hit via bucket.refs.delete(hash); bucket.refs.set(hash, existing), resolves cap via normalizePositiveInt(bucket.maxRefs, MAX_REFS) for plain-bucket fallback, evicts with while (bucket.refs.size >= cap) before insert, and increments bucket.nextId monotonically. Confirmed by node --test test/session-graph.test.js (28/28 pass)."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified via git diff session-graph.js test/session-graph.test.js: conversationSeed, deriveSessionKey, prune(), _store, minBytes (512), skip flags, null-bucket no-op, brCache offload/hit counters, and <tamp-file-ref .../> marker format are unchanged; all 23 pre-existing tests in test/session-graph.test.js are untouched and passing in node --test test/session-graph.test.js and npm test."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified in test/session-graph.test.js (L180-227, L315-364): 5 new deterministic tests cover true LRU session eviction, maxRefs passthrough and default 2000, invalid maxSessions/maxRefs fallbacks (0, -1, 1.5, NaN, 'bad', null) across store and bucket, bounded bucket.refs LRU eviction with monotonic id='4' on re-insert, and plain-bucket fallback without maxRefs. All 28/28 tests pass."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified branch fix/session-graph-lru-bounds and git status/diff: only session-graph.js and test/session-graph.test.js modified among production/test files (plain Node.js ESM, zero new dependencies, minimal diff). All fresh verification commands exited 0: node --check session-graph.js test/session-graph.test.js, node --test test/session-graph.test.js (28/28), npm test (1077/1077 + retrieval-eval PASS), and node smoke.js (6/6 checks passed)."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/session-graph-lru-bounds/raw && git branch --show-current && git status --short && git diff --name-only",
+    "git diff session-graph.js test/session-graph.test.js",
+    "node --check session-graph.js test/session-graph.test.js",
+    "node --test test/session-graph.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/session-graph-lru-bounds/spec.md",
+    ".agent/tasks/session-graph-lru-bounds/evidence.md",
+    ".agent/tasks/session-graph-lru-bounds/evidence.json",
+    ".agent/tasks/session-graph-lru-bounds/raw/build.txt",
+    ".agent/tasks/session-graph-lru-bounds/raw/lint.txt",
+    ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt",
+    ".agent/tasks/session-graph-lru-bounds/raw/test-integration.txt",
+    "session-graph.js",
+    "test/session-graph.test.js"
+  ]
+}

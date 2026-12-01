@@ -1,0 +1,23 @@
+$ git branch --show-current
+fix/session-graph-lru-bounds
+
+$ git status --short
+ M .agent/todo-design-list.md
+ M session-graph.js
+ M test/session-graph.test.js
+?? .agent/tasks/session-graph-lru-bounds/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+session-graph.js
+test/session-graph.test.js
+
+$ git diff --stat -- session-graph.js test/session-graph.test.js
+ session-graph.js           |  26 ++++++++++--
+ test/session-graph.test.js | 101 +++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 123 insertions(+), 4 deletions(-)
+
+Scope & dependency checks:
+- Production/test edits strictly scoped to session-graph.js and test/session-graph.test.js
+- Plain Node.js ESM JavaScript only; zero new external dependencies (package.json untouched)
+- All 23 pre-existing tests in test/session-graph.test.js remain unmodified
