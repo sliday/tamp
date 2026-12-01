@@ -1,0 +1,42 @@
+# Integration & Smoke Test Output — disclosure-tool-use-rehydration
+
+## 1) Proxy smoke test
+$ node smoke.js
+(exit code 0)
+
+tamp smoke test (proxy :51122 -> echo :51121)
+
+Test 1: JSON minification
+  PASS compressed (minify or toon)
+  PASS shorter than original
+  PASS shorter than or equal to minified
+  method: toon
+  savings: 234 -> 164 chars (-29.9%)
+
+Test 2: TOON encoding for tabular data
+  PASS TOON is shorter than minified
+  PASS TOON is shorter than original
+  savings: 480 -> 187 chars (-61.0%)
+
+Test 3: Cache-safe mode (only latest message compressed)
+  PASS historical tool_result unchanged (cache-safe)
+  PASS latest tool_result compressed
+
+Test 4: Error results skipped
+  PASS error content unchanged
+
+Test 5: Non-JSON text passthrough
+  PASS text content unchanged
+
+Test 6: GET passthrough
+  PASS status 200
+  PASS response body passed through
+
+────────────────────────────────────────
+All checks passed!
+
+## 2) Two-turn compressRequest integration test summary
+Covered in test/disclosure.test.js ("integrates two-turn compressRequest with rich tool_use.input object and idempotent repeat pass", exit code 0):
+- Turn 1: compressRequest discloses a ~40 KB body containing newlines (\n, \r\n), single/double quotes, backslashes, embedded JSON, and JS replacement tokens ($& $$ $` $' $1 $2) into a 3-tier summary with <tamp-ref:v1:HASH:BYTES> (disclosure.disclosed === 1).
+- Turn 2: Assistant quotes the emitted marker inside tool_use.input object ({ path, content, line: 10, flags: [true, null] }); compressRequest rehydrates with disclosure.rehydrated === 1, disclosure.missed === 0, tool_use.input preserved as an intact JS object with primitives unchanged and full rich body expanded verbatim.
+- Repeat pass: Running compressRequest again on out2 produces no additional rehydration (disclosure === null || disclosure.rehydrated === 0) and leaves input.content byte-identical.

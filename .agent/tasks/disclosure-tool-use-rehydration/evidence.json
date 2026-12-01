@@ -1,0 +1,187 @@
+{
+  "task_id": "disclosure-tool-use-rehydration",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Recursive tool_use.input scanning in findAnthropicReferences without JSON.stringify, preserving path format, ignoring object keys/primitives, with cycle and depth (64) protection, and preserving string tool_use.input, text block, and string msg.content scanning.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "providers.js",
+          "summary": "Added DISCLOSURE_MAX_DEPTH = 64 and scanToolUseInputForRefs (lines 133-156) called by findAnthropicReferences (lines 158-193) using Object.keys, array index iteration, visited Set, and bounded depth without JSON.stringify."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "All 25 tests pass including nested objects/arrays, string tool_use.input, object key non-scan, cyclic graph, and >64 depth tests."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Untrusted tool_result security boundary preserved: findAnthropicReferences ignores tool_result blocks (string or array content) and applyAnthropicRehydration never mutates them.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "providers.js",
+          "summary": "findAnthropicReferences (lines 158-193) strictly ignores tool_result blocks so forged markers never emit refs or trigger cache lookups/mutations."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Both string tool_result and array tool_result forged-marker tests pass with zero refs and untouched content."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Recursive string-leaf replacement in applyAnthropicRehydration without JSON.stringify/JSON.parse, using literal replacement, preserving object/array structure, object keys, non-string primitives, and string targets.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "providers.js",
+          "summary": "Implemented rehydrateString (lines 207-234) using split/join literal replacement and rehydrateToolUseInput (lines 236-269) with visited Set and max depth 64, dispatched from applyAnthropicRehydration (lines 276-302)."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Verified multiline, quotes, backslashes, embedded JSON, and $&/$$ verbatim expansion in intact tool_use.input objects/arrays and string inputs."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Repeated markers and per-string idempotency: incoming leaf sentinel check allows multiple occurrences and sibling leaves to expand in one pass while skipping already-expanded leaves and repeat passes.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "providers.js",
+          "summary": "rehydrateString (lines 207-234) checks `<tamp-ref:v1:${ref.hash} expanded -` against incoming string `current` before splitting/joining every occurrence of ref.match."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Verified repeated markers in same/sibling leaves, per-string idempotency with sibling expansion, and zero-replacement repeat passes."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Accurate rehydration accounting: applyAnthropicRehydration returns exact replaced occurrence count and lib/disclosure.js rehydrateReferences honors numeric returns (including 0) while preserving non-number fallback compatibility.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/disclosure.js",
+          "summary": "rehydrateReferences (lines 118-122) captures applied = provider.applyRehydration(body, refs) and returns { rehydrated: applied, missed } when typeof applied === 'number', else falls back to cache-hit count."
+        },
+        {
+          "type": "code",
+          "path": "providers.js",
+          "summary": "applyAnthropicRehydration (lines 276-302) returns exact non-negative integer totalReplaced."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Verified custom provider undefined/0/numeric/omitted compatibility and accurate rehydrated counts across unit and compressRequest tests."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Deterministic unit and compressRequest integration tests in test/disclosure.test.js covering all 9 specified scenarios with all pre-existing tests unmodified and passing.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "test/disclosure.test.js",
+          "summary": "Preserved lines 1-334 untouched and appended 10 deterministic tests (lines 336-703) covering all required unit and two-turn compressRequest integration scenarios."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "node --test test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "25/25 tests passed across 10 suites with 0 failures."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-integration.txt",
+          "command": "node smoke.js",
+          "exit_code": 0,
+          "summary": "Two-turn compressRequest integration test and proxy smoke suite passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Scope, code quality, and regression verification: edits restricted to providers.js, lib/disclosure.js, and test/disclosure.test.js; plain Node ESM JS with zero new deps; unit, full test suite, and smoke checks exit 0.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/build.txt",
+          "command": "node --check providers.js lib/disclosure.js test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Syntax check passed on Node v22.17.0."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/lint.txt",
+          "command": "git diff --stat providers.js lib/disclosure.js test/disclosure.test.js",
+          "exit_code": 0,
+          "summary": "Only providers.js, lib/disclosure.js, and test/disclosure.test.js modified for code/tests; zero new dependencies."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+          "command": "npm test",
+          "exit_code": 0,
+          "summary": "1025/1025 tests across 235 suites plus bench/retrieval-eval.js passed."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/disclosure-tool-use-rehydration/raw/test-integration.txt",
+          "command": "node smoke.js",
+          "exit_code": 0,
+          "summary": "All 6 proxy smoke checks passed."
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "providers.js",
+    "lib/disclosure.js",
+    "test/disclosure.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check providers.js lib/disclosure.js test/disclosure.test.js",
+    "node --test test/disclosure.test.js",
+    "npm test",
+    "node smoke.js",
+    "git diff --stat providers.js lib/disclosure.js test/disclosure.test.js"
+  ],
+  "known_gaps": []
+}

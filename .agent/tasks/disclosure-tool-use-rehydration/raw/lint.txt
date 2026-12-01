@@ -1,0 +1,28 @@
+# Lint / Scope / Dependency Check — disclosure-tool-use-rehydration
+# No lint script configured in package.json; verified diff scope, zero new dependencies, and removal of JSON round-tripping in providers.js.
+
+$ git status --short
+ M .agent/todo-design-list.md
+ M lib/disclosure.js
+ M providers.js
+ M test/disclosure.test.js
+?? .agent/tasks/disclosure-tool-use-rehydration/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+lib/disclosure.js
+providers.js
+test/disclosure.test.js
+
+$ git diff --stat providers.js lib/disclosure.js test/disclosure.test.js
+ lib/disclosure.js       |   3 +-
+ providers.js            | 150 ++++++++++++++------
+ test/disclosure.test.js | 369 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 479 insertions(+), 43 deletions(-)
+
+Scope & Dependency Check:
+- Production/test files modified by task: providers.js, lib/disclosure.js, test/disclosure.test.js (package.json and package-lock.json untouched; zero new dependencies).
+- Pre-existing unrelated working-tree modification: .agent/todo-design-list.md (not modified by this task).
+- Task artifacts confined strictly to .agent/tasks/disclosure-tool-use-rehydration/.
+- Verified JSON.stringify and JSON.parse removed from findAnthropicReferences and applyAnthropicRehydration in providers.js.
+- Verified lines 1-334 of test/disclosure.test.js (all pre-existing tests) remain unmodified.

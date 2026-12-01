@@ -1,0 +1,84 @@
+# Unit & Regression Test Output — disclosure-tool-use-rehydration
+
+## 1) Targeted disclosure tests
+$ node --test test/disclosure.test.js
+(exit code 0)
+
+[tamp]   skip: too small (26 < 50)
+[tamp]   skip: text not compressible (whitespace savings < 10%)
+[tamp]   skip: text not compressible (whitespace savings < 10%)
+[tamp]   skip: too small (23 < 50)
+[tamp]   skip: too small (23 < 50)
+▶ summarize - size gate
+  ✔ returns null for text below minSize (0.23175ms)
+  ✔ returns a summary for text >= minSize (0.27875ms)
+✔ summarize - size gate (0.809166ms)
+▶ summarize - structure
+  ✔ contains a well-formed <tamp-ref:v1:HASH:BYTES> marker with correct sha256 and byte count (0.171208ms)
+  ✔ contains the head excerpt verbatim (first 2 KB) (0.120583ms)
+  ✔ contains the tail excerpt verbatim (last 1 KB) (0.187625ms)
+✔ summarize - structure (0.575708ms)
+▶ findReferenceQuotes - marker extraction
+  ✔ finds a <tamp-ref:v1:HASH:BYTES> quoted inside a user text block (0.392ms)
+  ✔ finds markers inside tool_use.input objects (stringified JSON) (0.183333ms)
+  ✔ returns [] when no markers present (0.116125ms)
+  ✔ IGNORES a forged marker inside tool_result content (untrusted — no cache-pull) (0.093083ms)
+✔ findReferenceQuotes - marker extraction (0.976792ms)
+▶ rehydrateReferences - cache miss is a graceful no-op
+  ✔ returns { rehydrated: 0, missed: 1 } and leaves the marker in place (0.168417ms)
+✔ rehydrateReferences - cache miss is a graceful no-op (0.367792ms)
+▶ rehydrateReferences - cache hit injects full body
+  ✔ replaces the marker with an expanded block containing the full body (1.197834ms)
+✔ rehydrateReferences - cache hit injects full body (1.46375ms)
+▶ rehydrateReferences - same marker quoted twice in one block
+  ✔ expands every occurrence of a repeated marker, leaving no raw marker behind (0.74075ms)
+✔ rehydrateReferences - same marker quoted twice in one block (0.955041ms)
+▶ compressRequest - two-turn disclosure + rehydration pipeline
+  ✔ turn 1 summarizes body >= 32 KB; turn 2 rehydrates it from br-cache (99.626459ms)
+✔ compressRequest - two-turn disclosure + rehydration pipeline (100.03975ms)
+▶ disclosure stage - dangerous task bypass
+  ✔ skips disclosure when the latest user message is a dangerous task (0.611542ms)
+✔ disclosure stage - dangerous task bypass (0.709292ms)
+▶ disclosure stage - disabled by default
+  ✔ does not summarize even 1 MB bodies when stage is not in config.stages (4.482584ms)
+✔ disclosure stage - disabled by default (4.630167ms)
+▶ rehydrateReferences - tool_use.input recursive rehydration
+  ✔ rehydrates flat and nested tool_use.input objects and arrays while preserving primitives (0.873458ms)
+  ✔ expands multiline, quoted, backslashed, JSON, and $&/$$ bodies verbatim in tool_use.input (0.74125ms)
+  ✔ scans and rehydrates string tool_use.input (0.490333ms)
+  ✔ expands repeated markers in the same leaf and sibling leaves with exact counts (1.4665ms)
+  ✔ enforces per-string idempotency while expanding unexpanded sibling leaves (0.627458ms)
+  ✔ never scans or mutates object keys containing markers (0.577792ms)
+  ✔ handles cyclic and deeply nested tool_use.input graphs without throwing (0.469083ms)
+  ✔ ignores forged markers inside array tool_result sub-blocks (0.416667ms)
+  ✔ preserves custom provider compatibility for undefined and numeric applyRehydration returns (0.585ms)
+  ✔ integrates two-turn compressRequest with rich tool_use.input object and idempotent repeat pass (83.390333ms)
+✔ rehydrateReferences - tool_use.input recursive rehydration (91.034917ms)
+ℹ tests 25
+ℹ suites 10
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 252.071791
+
+## 2) Full regression suite
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+(exit code 0)
+
+ℹ tests 1025
+ℹ suites 235
+ℹ pass 1025
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6440.427792
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | MEAN Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

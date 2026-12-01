@@ -119,6 +119,7 @@ function appendToLastUserMessageAnthropic(messages, text) {
 // ---- Disclosure: find and rehydrate <tamp-ref:v1:...> quotes (Phase 5) ----
 
 const DISCLOSURE_MARKER = /<tamp-ref:v1:([a-f0-9]{64}):(\d+)>/g
+const DISCLOSURE_MAX_DEPTH = 64
 
 function scanStringForRefs(str, pathDesc, out) {
   if (typeof str !== 'string' || str.indexOf('<tamp-ref:v1:') === -1) return
@@ -126,6 +127,31 @@ function scanStringForRefs(str, pathDesc, out) {
   let m
   while ((m = re.exec(str)) !== null) {
     out.push({ hash: m[1], bytes: Number(m[2]), match: m[0], path: pathDesc.slice() })
+  }
+}
+
+function scanToolUseInputForRefs(node, pathDesc, out, visited = new Set(), depth = 0) {
+  if (depth > DISCLOSURE_MAX_DEPTH || !node || typeof node !== 'object') return
+  if (visited.has(node)) return
+  visited.add(node)
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const val = node[i]
+      if (typeof val === 'string') {
+        scanStringForRefs(val, pathDesc, out)
+      } else if (val && typeof val === 'object') {
+        scanToolUseInputForRefs(val, pathDesc, out, visited, depth + 1)
+      }
+    }
+  } else {
+    for (const key of Object.keys(node)) {
+      const val = node[key]
+      if (typeof val === 'string') {
+        scanStringForRefs(val, pathDesc, out)
+      } else if (val && typeof val === 'object') {
+        scanToolUseInputForRefs(val, pathDesc, out, visited, depth + 1)
+      }
+    }
   }
 }
 
@@ -147,8 +173,7 @@ function findAnthropicReferences(body) {
         scanStringForRefs(block.text, ['messages', mi, 'content', bi, 'text'], out)
       } else if (block.type === 'tool_use') {
         if (block.input && typeof block.input === 'object') {
-          const serialized = JSON.stringify(block.input)
-          scanStringForRefs(serialized, ['messages', mi, 'content', bi, 'input'], out)
+          scanToolUseInputForRefs(block.input, ['messages', mi, 'content', bi, 'input'], out)
         } else if (typeof block.input === 'string') {
           scanStringForRefs(block.input, ['messages', mi, 'content', bi, 'input'], out)
         }
@@ -179,60 +204,101 @@ function setAtPath(body, path, value) {
   obj[path[path.length - 1]] = value
 }
 
+function rehydrateString(current, items) {
+  if (typeof current !== 'string' || current.indexOf('<tamp-ref:v1:') === -1) {
+    return { value: current, replaced: 0 }
+  }
+  let updated = current
+  let replaced = 0
+  const seenMatch = new Set()
+  for (const ref of items) {
+    if (!ref.match || seenMatch.has(ref.match)) continue
+    seenMatch.add(ref.match)
+    const expandedSentinel = `<tamp-ref:v1:${ref.hash} expanded -`
+    // Idempotency across passes: skip if the INCOMING string already carried
+    // this expansion. Check `current` (the original), not `updated`, so an
+    // expansion we insert this pass cannot suppress a sibling marker that
+    // shares the same hash.
+    if (current.indexOf(expandedSentinel) !== -1) continue
+    if (current.indexOf(ref.match) === -1) continue
+    // Replace every occurrence literally: the model may quote the same marker
+    // more than once in one string, and expansions may contain newlines,
+    // quotes, backslashes, or `$&`/`$$` sequences.
+    const parts = updated.split(ref.match)
+    if (parts.length > 1) {
+      replaced += parts.length - 1
+      updated = parts.join(ref.expansion)
+    }
+  }
+  return { value: updated, replaced }
+}
+
+function rehydrateToolUseInput(node, items, visited = new Set(), depth = 0) {
+  if (depth > DISCLOSURE_MAX_DEPTH || !node || typeof node !== 'object') return 0
+  if (visited.has(node)) return 0
+  visited.add(node)
+  let replaced = 0
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const val = node[i]
+      if (typeof val === 'string') {
+        const res = rehydrateString(val, items)
+        if (res.replaced > 0) {
+          node[i] = res.value
+          replaced += res.replaced
+        }
+      } else if (val && typeof val === 'object') {
+        replaced += rehydrateToolUseInput(val, items, visited, depth + 1)
+      }
+    }
+  } else {
+    for (const key of Object.keys(node)) {
+      const val = node[key]
+      if (typeof val === 'string') {
+        const res = rehydrateString(val, items)
+        if (res.replaced > 0) {
+          node[key] = res.value
+          replaced += res.replaced
+        }
+      } else if (val && typeof val === 'object') {
+        replaced += rehydrateToolUseInput(val, items, visited, depth + 1)
+      }
+    }
+  }
+  return replaced
+}
+
 // Replace marker(s) at each ref's path with the expanded block. For
-// tool_use.input objects we round-trip via JSON. Idempotent: if the marker
-// has already been replaced by an expansion (which contains "expanded -"
-// sentinel for the same hash), we skip further replacement.
+// tool_use.input objects/arrays we walk string leaves in place so expansions
+// preserve valid object structure without JSON round-tripping. Idempotent: if
+// a string leaf already contains the "expanded -" sentinel for the same hash,
+// we skip further replacement in that leaf. Returns exact replaced count.
 function applyAnthropicRehydration(body, refs) {
+  if (!Array.isArray(refs) || refs.length === 0) return 0
   const groups = new Map()
   for (const ref of refs) {
-    if (!ref.expansion) continue
+    if (!ref?.expansion || !Array.isArray(ref.path) || ref.path.length === 0) continue
     const key = ref.path.join('|')
     if (!groups.has(key)) groups.set(key, { path: ref.path, items: [] })
     groups.get(key).items.push(ref)
   }
 
+  let totalReplaced = 0
   for (const { path, items } of groups.values()) {
+    const val = getAtPath(body, path)
     const isToolUseInput = path[path.length - 1] === 'input'
-    let current
-    if (isToolUseInput) {
-      const val = getAtPath(body, path)
-      current = typeof val === 'string' ? val : JSON.stringify(val)
-    } else {
-      current = getAtPath(body, path)
-    }
-    if (typeof current !== 'string') continue
-
-    let updated = current
-    const seenMatch = new Set()
-    for (const ref of items) {
-      if (seenMatch.has(ref.match)) continue
-      seenMatch.add(ref.match)
-      const expandedSentinel = `<tamp-ref:v1:${ref.hash} expanded -`
-      // Idempotency across passes: skip if the INCOMING body already carried
-      // this expansion. Check `current` (the original), not `updated`, so an
-      // expansion we insert this pass cannot suppress a sibling marker that
-      // shares the same hash.
-      if (current.indexOf(expandedSentinel) !== -1) continue
-      if (current.indexOf(ref.match) === -1) continue
-      // Replace every occurrence: the model may quote the same marker more
-      // than once in one block.
-      updated = updated.split(ref.match).join(ref.expansion)
-    }
-
-    if (updated === current) continue
-
-    if (isToolUseInput) {
-      // tool_use.input must stay a JSON object. If inserting the expansion made
-      // the serialized form invalid JSON, leave the original input untouched
-      // rather than writing a string Anthropic would reject.
-      try {
-        setAtPath(body, path, JSON.parse(updated))
-      } catch { /* not valid JSON: keep the original object input */ }
+    if (isToolUseInput && val && typeof val === 'object') {
+      totalReplaced += rehydrateToolUseInput(val, items)
       continue
     }
-    setAtPath(body, path, updated)
+    if (typeof val !== 'string') continue
+    const { value, replaced } = rehydrateString(val, items)
+    if (replaced > 0) {
+      setAtPath(body, path, value)
+      totalReplaced += replaced
+    }
   }
+  return totalReplaced
 }
 
 const anthropic = {
