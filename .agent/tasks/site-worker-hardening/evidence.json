@@ -1,0 +1,101 @@
+{
+  "task_id": "site-worker-hardening",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Case-insensitive BLOCKED path rejection with 404, Not Found, text/plain; charset=utf-8, applyCommonHeaders, and zero env.ASSETS.fetch calls",
+      "status": "PASS",
+      "proof": [
+        "site/_worker.js:30 defines BLOCKED = new Set(['/_worker.js', '/_headers', '/_redirects', '/_routes.json'])",
+        "site/_worker.js:44-49 checks BLOCKED.has(path.toLowerCase()), sets content-type: text/plain; charset=utf-8 and applyCommonHeaders(h), and returns 404 Not Found before env.ASSETS.fetch",
+        "test/docs.test.js:96-116 verifies /_worker.js, /_headers, /_redirects, /_routes.json, /_WORKER.JS, /_Headers",
+        ".agent/tasks/site-worker-hardening/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Frozen, Object.hasOwn-guarded, res.ok-gated CONTENT_TYPE_OVERRIDES preserving 9 existing entries and adding /setup.sh",
+      "status": "PASS",
+      "proof": [
+        "site/_worker.js:17-28 wraps CONTENT_TYPE_OVERRIDES in Object.freeze(...) with all 9 existing entries plus '/setup.sh': 'text/x-shellscript; charset=utf-8'",
+        "site/_worker.js:71-73 gates overrides with res.ok && Object.hasOwn(CONTENT_TYPE_OVERRIDES, path)",
+        "test/docs.test.js:213-258 verifies 200 overrides vs 404 non-override and prototype-key safety (/toString, /constructor, /__proto__)",
+        ".agent/tasks/site-worker-hardening/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Markdown-for-Agents negotiation on / and /index.html and HTML fallback when /index.md returns non-ok preserved",
+      "status": "PASS",
+      "proof": [
+        "site/_worker.js:52-66 preserves Accept: text/markdown negotiation, x-markdown-tokens, vary, cache-control, link, and applyCommonHeaders",
+        "site/_worker.js:68-82 falls back cleanly to env.ASSETS.fetch(request) when /index.md is non-ok",
+        "test/docs.test.js:118-187 verifies both 200 Markdown negotiation and 404 HTML fallback on / and /index.html",
+        ".agent/tasks/site-worker-hardening/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Homepage HTML Link/Vary headers, verbatim LINK_HEADER, and static asset passthrough with common headers preserved",
+      "status": "PASS",
+      "proof": [
+        "site/_worker.js:5-15 preserves LINK_HEADER verbatim",
+        "site/_worker.js:68-82 preserves homepage link + vary headers and static asset passthrough with applyCommonHeaders",
+        "test/docs.test.js:189-211 and test/docs.test.js:260-275 verify HTML homepage headers and static passthrough",
+        ".agent/tasks/site-worker-hardening/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "All 6 pre-existing tests untouched plus deterministic site/_worker.js unit tests in test/docs.test.js",
+      "status": "PASS",
+      "proof": [
+        "test/docs.test.js:10-72 preserves all 6 pre-existing tests verbatim",
+        "test/docs.test.js:4 and 74-276 import ../site/_worker.js directly with mocked env.ASSETS.fetch covering blocked exact/mixed-case paths, Markdown negotiation + 404 fallback, HTML homepage headers, 200 vs 404 overrides, prototype-key paths, and static passthrough",
+        ".agent/tasks/site-worker-hardening/raw/test-unit.txt (13 pass, 0 fail across 2 suites)"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Strict file scope (site/_worker.js and test/docs.test.js), Cloudflare Workers + Node.js 22+ plain ESM portability, zero new dependencies, minimal diff",
+      "status": "PASS",
+      "proof": [
+        ".agent/tasks/site-worker-hardening/raw/lint.txt (site/_worker.js +12/-5, test/docs.test.js +205/-0, package.json unchanged)",
+        ".agent/tasks/site-worker-hardening/raw/build.txt (node v22.17.0, node --check exit 0, zero Node-only imports in site/_worker.js)"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Full verification gate passes (node --test test/docs.test.js, npm test, node smoke.js)",
+      "status": "PASS",
+      "proof": [
+        "node --test test/docs.test.js exited 0 (13/13 pass) — .agent/tasks/site-worker-hardening/raw/test-unit.txt",
+        "npm test exited 0 (1072/1072 pass across 243 suites + bench/retrieval-eval.js PASS) — .agent/tasks/site-worker-hardening/raw/test-unit.txt",
+        "node smoke.js exited 0 (Tests 1-6 PASS) — .agent/tasks/site-worker-hardening/raw/test-integration.txt"
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "site/_worker.js",
+    "test/docs.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check site/_worker.js test/docs.test.js",
+    "node --test test/docs.test.js",
+    "npm test",
+    "node smoke.js",
+    "git diff --stat -- site/_worker.js test/docs.test.js"
+  ],
+  "known_gaps": [
+    "Live Cloudflare Pages / Wrangler / Miniflare execution is out of scope per spec non-goals; worker behavior is verified deterministically against Node.js 22 Fetch globals.",
+    ".agent/todo-design-list.md was already modified in the working tree prior to this task and was left untouched."
+  ]
+}

@@ -1,0 +1,26 @@
+# Scope, Diff, and Portability Check — site-worker-hardening
+# (No lint script configured in package.json)
+
+$ git status --short
+ M .agent/todo-design-list.md
+ M site/_worker.js
+ M test/docs.test.js
+?? .agent/tasks/site-worker-hardening/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+site/_worker.js
+test/docs.test.js
+
+$ git diff --stat
+ .agent/todo-design-list.md |   4 +-
+ site/_worker.js            |  17 ++--
+ test/docs.test.js          | 205 +++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 219 insertions(+), 7 deletions(-)
+
+Notes:
+- Production/test edits by this task are strictly limited to `site/_worker.js` (+12/-5 lines) and `test/docs.test.js` (+205/-0 lines).
+- `.agent/todo-design-list.md` was already modified in the working tree prior to this task and was not touched.
+- Zero new external dependencies; `package.json` is unmodified.
+- `site/_worker.js` contains zero Node-only imports and uses only Web Standard / Fetch API globals (`URL`, `Request`, `Response`, `Headers`, `Object.freeze`, `Object.hasOwn`, `Set`).
+- All 6 pre-existing tests in `test/docs.test.js` (`describe('docs and helper scripts', ...)`, lines 10-72) remain untouched.
