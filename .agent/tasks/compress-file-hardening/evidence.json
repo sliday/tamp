@@ -1,0 +1,84 @@
+{
+  "task_id": "compress-file-hardening",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Scoped, minimal plain-JS diff touching only lib/compress-file.js and test/compress-file.test.js, zero new external dependencies, all pre-existing tests untouched.",
+      "status": "PASS",
+      "proof": [
+        "git diff --name-only reports strictly lib/compress-file.js and test/compress-file.test.js (.agent/tasks/compress-file-hardening/raw/lint.txt).",
+        "git diff --stat shows 2 files changed, 232 insertions(+), 2 deletions(-); git diff package.json package-lock.json is empty.",
+        "node --check lib/compress-file.js test/compress-file.test.js exited 0 (.agent/tasks/compress-file-hardening/raw/build.txt).",
+        "All 20 pre-existing tests in test/compress-file.test.js remain untouched and pass."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Safe own-property strategy lookup using typeof strategy === 'string' && Object.hasOwn(STRATEGIES, strategy) with fallback to STRATEGIES.text.",
+      "status": "PASS",
+      "proof": [
+        "lib/compress-file.js:80-82 resolves strategyConfig via typeof strategy === 'string' && Object.hasOwn(STRATEGIES, strategy) ? STRATEGIES[strategy] : STRATEGIES.text.",
+        "test/compress-file.test.js:148-158 verifies 'toString', 'constructor', 'valueOf', '__proto__', null, undefined, 42, and {} fall back to STRATEGIES.text and compress whitespace-heavy prose with method === 'normalize'."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Empty and non-string content guard at entry to compressContent and zero-length division guard on savings calculation.",
+      "status": "PASS",
+      "proof": [
+        "lib/compress-file.js:72-78 guards typeof content !== 'string' || content.length === 0 and immediately returns { success: false, skipped: 'not-compressible', originalLen: typeof content === 'string' ? content.length : 0 }.",
+        "lib/compress-file.js:129-131 guards savings with content.length > 0 ? ((content.length - result.text.length) / content.length * 100).toFixed(1) + '%' : '0.0%'.",
+        "test/compress-file.test.js:160-171 verifies '', null, and undefined return { success: false, skipped: 'not-compressible', originalLen: 0 } without throwing or emitting 'NaN%'."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Zero-secret-egress protection via redactText and OUTBOUND_STAGES stripping without corrupting local files or mutating caller/strategy stage arrays.",
+      "status": "PASS",
+      "proof": [
+        "lib/compress-file.js:10,12 imports redactText from ./redact.js and defines const OUTBOUND_STAGES = new Set(['textpress', 'llmlingua']).",
+        "lib/compress-file.js:95-110 scans content with redactText(content) when redaction is not disabled and compressConfig.stages contains an outbound stage, filtering OUTBOUND_STAGES into a fresh array, returning { success: false, skipped: 'secrets-detected', originalLen: content.length } when empty, or invoking compressBlock on intact unredacted content for remaining local stages.",
+        "test/compress-file.test.js:173-341 verifies zero HTTP egress on secrets, skipped 'secrets-detected' for outbound-only configs, intact secret preservation without redaction markers and unmutated caller stages for mixed configs, and preserved outbound behavior on explicit redact: false opt-out."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Deterministic unit and local-HTTP-server test coverage in test/compress-file.test.js with zero external network calls and clean server teardown.",
+      "status": "PASS",
+      "proof": [
+        "test/compress-file.test.js:148-341 adds 7 deterministic tests covering prototype/non-string strategy fallback, empty/non-string content guards, zero HTTP requests to mock textpressOllamaUrl and llmLinguaUrl servers on sk-ant-/ghp_/API_KEY= secrets, local whitespace compression without corruption or stage mutation, and redact: false opt-out.",
+        "Every local HTTP server binds 127.0.0.1 on ephemeral port 0 and awaits server.close in a finally block."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Full verification suite passes (node --test test/compress-file.test.js, npm test, node smoke.js).",
+      "status": "PASS",
+      "proof": [
+        "node --test test/compress-file.test.js exited 0 (27/27 pass, .agent/tasks/compress-file-hardening/raw/test-unit.txt).",
+        "npm test exited 0 (1065/1065 pass + bench/retrieval-eval.js PASS, .agent/tasks/compress-file-hardening/raw/test-unit.txt).",
+        "node smoke.js exited 0 (All checks passed!, .agent/tasks/compress-file-hardening/raw/test-integration.txt)."
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "lib/compress-file.js",
+    "test/compress-file.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check lib/compress-file.js test/compress-file.test.js",
+    "git diff --name-only",
+    "git diff --stat",
+    "node --test test/compress-file.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "known_gaps": []
+}
