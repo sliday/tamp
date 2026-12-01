@@ -1,0 +1,81 @@
+# Unit Test Output — br-cache-hardening
+
+$ node --test test/br-cache.test.js
+Command exited with code 0.
+
+▶ br-cache — round-trip fidelity
+  ✔ preserves 100 KB payload byte-for-byte (3.101625ms)
+  ✔ preserves 5 MB payload byte-for-byte (14.670791ms)
+✔ br-cache — round-trip fidelity (19.156583ms)
+▶ br-cache — minSize gate
+  ✔ returns null and writes no file for bodies smaller than minSize (0.110459ms)
+✔ br-cache — minSize gate (0.266792ms)
+▶ br-cache — has / stats
+  ✔ has() is true after put and false for unknown hashes (0.6515ms)
+  ✔ stats().entries reflects put count (1.152458ms)
+✔ br-cache — has / stats (2.504958ms)
+▶ br-cache — atomic writes
+  ✔ no .tmp files appear in stats().entries (1.057ms)
+✔ br-cache — atomic writes (1.560042ms)
+▶ br-cache — eviction
+  ✔ evicts older entries when totalBytes exceeds maxBytes (9.777ms)
+✔ br-cache — eviction (11.215583ms)
+▶ br-cache — single payload larger than the whole budget
+  ✔ put() returns null when one entry alone exceeds maxBytes (no phantom record) (0.630583ms)
+✔ br-cache — single payload larger than the whole budget (0.766875ms)
+▶ br-cache — cached content is owner-only on disk
+  ✔ creates cache files and dirs with no group/other access (0.374291ms)
+✔ br-cache — cached content is owner-only on disk (0.631458ms)
+▶ br-cache — decompression failure is a miss
+  ✔ get() returns null and does not throw when file is corrupt (1.079834ms)
+  ✔ get() for a random hash returns null without throwing (0.052417ms)
+✔ br-cache — decompression failure is a miss (1.348709ms)
+▶ br-cache — cross-instance persistence
+  ✔ a second cache instance finds entries from the first (0.383583ms)
+✔ br-cache — cross-instance persistence (0.637833ms)
+▶ br-cache — incremental byte tracking (no full scan on every put)
+  ✔ skips full directory scan while trackedBytes stays under maxBytes, then evicts once crossed (3.647166ms)
+  ✔ accounts for pre-existing disk entries on first put of a new instance (2.046041ms)
+✔ br-cache — incremental byte tracking (no full scan on every put) (6.571916ms)
+▶ br-cache — unique per-write temp filenames
+  ✔ does not collide with, overwrite, or delete a pre-existing stray ${finalPath}.tmp file (0.778583ms)
+✔ br-cache — unique per-write temp filenames (1.006208ms)
+▶ br-cache — maxDecompressBytes & brotli bomb rejection
+  ✔ fails closed as a miss when a cached .br expands past maxDecompressBytes (7.635583ms)
+  ✔ round-trips normal payloads at or below maxDecompressBytes (0.585917ms)
+  ✔ put() rejects payloads whose UTF-8 byte length exceeds maxDecompressBytes without writing (0.1465ms)
+  ✔ falls back to 32 MiB default for invalid maxDecompressBytes values (4.0705ms)
+✔ br-cache — maxDecompressBytes & brotli bomb rejection (12.704083ms)
+▶ br-cache — symlink safety
+  ✔ rejects symlinked .br files across has, get, put, stats, and prune (1.397917ms)
+  ✔ rejects symlinked shard directories across has, get, put, stats, and prune (1.78075ms)
+✔ br-cache — symlink safety (3.20425ms)
+ℹ tests 21
+ℹ suites 13
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.646042
+
+# Full Suite Summary
+
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+
+Command exited with code 0.
+ℹ tests 1032
+ℹ suites 238
+ℹ pass 1032
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8446.868333
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

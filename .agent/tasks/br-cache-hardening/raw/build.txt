@@ -1,0 +1,9 @@
+# Build / Syntax Check — br-cache-hardening
+# Plain Node.js ESM project (no build step)
+
+$ node -v
+v22.17.0
+
+$ node --check lib/br-cache.js test/br-cache.test.js
+Command exited with code 0.
+(no output)
