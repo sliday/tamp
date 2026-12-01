@@ -1,0 +1,65 @@
+{
+  "task_id": "br-cache-hardening",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "git branch --show-current is fix/br-cache-hardening and git diff --name-only shows production/test edits strictly confined to lib/br-cache.js and test/br-cache.test.js (plus expected .agent/todo-design-list.md and .agent/tasks/br-cache-hardening/). lib/br-cache.js uses plain Node.js ESM and built-ins only, all 14 pre-existing tests in test/br-cache.test.js:36-267 are unmodified, and node --check lib/br-cache.js test/br-cache.test.js exited 0."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "lib/br-cache.js:8,181-189 uses `${finalPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp` written with `{ mode: 0o600, flag: 'wx' }`, atomically renames via renameSync, unlinks tmpPath on error before mutating trackedBytes (line 191), and scan() (line 94) ignores non-.br files. Verified by passing test/br-cache.test.js:269-299."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "lib/br-cache.js:25,63-72,211-220,239 defines DEFAULT_MAX_DECOMPRESS_BYTES = 32 * 1024 * 1024, validates positive safe integers with default fallback, passes { maxOutputLength: resolvedMaxDecompressBytes } to brotliDecompressSync, and fails closed on decompression errors (returns null, increments misses, skips hits and utimesSync). Verified by passing test/br-cache.test.js:50-58,301-346,362-378."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "lib/br-cache.js:124-125 checks `byteLen < minSize || byteLen > resolvedMaxDecompressBytes` before hashing, mkdirSync, compression, disk writes, or trackedBytes mutation, preserving the non-phantom contract. Verified by passing test/br-cache.test.js:348-360 for both ASCII and multi-byte UTF-8 payloads."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "lib/br-cache.js removes existsSync and statSync entirely and guards shardDir and finalPath (without checking cacheDir ancestors) with lstatSync via isRealDir(), statRealFile(), and explicit put() checks (lines 45-61,83-103,131-168,199,203-207,223-227). Verified by passing symlink tests in test/br-cache.test.js:380-492."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Owner-only 0o700/0o600 permissions, incremental trackedBytes accounting, non-phantom oversized eviction, minSize gate, cross-instance persistence, corrupt .br miss handling, and exported API shape ({ put, get, has, stats, prune, minSize, cacheDir, maxDecompressBytes }) are all preserved in lib/br-cache.js and verified by all 14 unchanged pre-existing tests passing in node --test test/br-cache.test.js."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "test/br-cache.test.js:269-492 adds 7 deterministic tests covering unique temp writes with stray ${finalPath}.tmp preservation, brotli bomb rejection with mtimeMs check, exact-cap round-trip, put() rejection above maxDecompressBytes, invalid option fallbacks, and win32-skipped symlink safety for both .br files and shard dirs; all 21/21 tests pass."
+    },
+    {
+      "id": "AC8",
+      "status": "PASS",
+      "reason": "Freshly re-ran node --check lib/br-cache.js test/br-cache.test.js (exit 0), node --test test/br-cache.test.js (exit 0, 21/21 pass), npm test (exit 0, 1032/1032 pass + bench/retrieval-eval.js PASS), and node smoke.js (exit 0, 6/6 checks passed)."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/br-cache-hardening/raw && git branch --show-current && git status --short && git diff --name-only",
+    "git diff lib/br-cache.js test/br-cache.test.js",
+    "git diff --stat && git diff .agent/todo-design-list.md",
+    "node --check lib/br-cache.js test/br-cache.test.js && node --test test/br-cache.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/br-cache-hardening/spec.md",
+    ".agent/tasks/br-cache-hardening/evidence.md",
+    ".agent/tasks/br-cache-hardening/evidence.json",
+    ".agent/tasks/br-cache-hardening/raw/build.txt",
+    ".agent/tasks/br-cache-hardening/raw/lint.txt",
+    ".agent/tasks/br-cache-hardening/raw/test-unit.txt",
+    ".agent/tasks/br-cache-hardening/raw/test-integration.txt",
+    "lib/br-cache.js",
+    "test/br-cache.test.js"
+  ]
+}

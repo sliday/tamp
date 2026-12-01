@@ -1,0 +1,28 @@
+# Diff Hygiene, Scope & Zero-Dependency Check — br-cache-hardening
+
+$ git status --short
+ M .agent/todo-design-list.md
+ M lib/br-cache.js
+ M test/br-cache.test.js
+?? .agent/tasks/br-cache-hardening/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+lib/br-cache.js
+test/br-cache.test.js
+
+$ git diff --stat
+ .agent/todo-design-list.md |   5 +-
+ lib/br-cache.js            | 113 ++++++++++++++++-----
+ test/br-cache.test.js      | 241 ++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 331 insertions(+), 28 deletions(-)
+
+## Scope & Hygiene Summary
+- Code edits performed by this task are strictly limited to `lib/br-cache.js` and `test/br-cache.test.js` (`.agent/todo-design-list.md` had a pre-existing working-tree modification untouched by this task).
+- Zero new external dependencies: `package.json` and `package-lock.json` are untouched; `lib/br-cache.js` imports only Node.js built-ins (`node:crypto`, `node:zlib`, `node:fs`, `node:path`, `node:os`).
+- Static inspection of `lib/br-cache.js`:
+  - `existsSync`: 0 occurrences (removed)
+  - `statSync`: 0 occurrences (removed)
+  - `lstatSync`: used in `isRealDir` (line 47), `statRealFile` (line 56), and `put()` shard/file checks (lines 133, 144, 162)
+  - `brotliDecompressSync`: called with `{ maxOutputLength: resolvedMaxDecompressBytes }` (line 212)
+  - `tmpPath`: `${finalPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp` (line 181) written with `{ mode: 0o600, flag: 'wx' }` (line 183)

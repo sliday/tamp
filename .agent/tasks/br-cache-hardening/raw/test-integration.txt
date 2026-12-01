@@ -1,0 +1,40 @@
+# Smoke & Integration Regression Output — br-cache-hardening
+
+$ node smoke.js
+Command exited with code 0.
+
+tamp smoke test (proxy :52776 -> echo :52775)
+
+Test 1: JSON minification
+  PASS compressed (minify or toon)
+  PASS shorter than original
+  PASS shorter than or equal to minified
+  method: toon
+  savings: 234 -> 164 chars (-29.9%)
+
+Test 2: TOON encoding for tabular data
+  PASS TOON is shorter than minified
+  PASS TOON is shorter than original
+  savings: 480 -> 187 chars (-61.0%)
+
+Test 3: Cache-safe mode (only latest message compressed)
+  PASS historical tool_result unchanged (cache-safe)
+  PASS latest tool_result compressed
+
+Test 4: Error results skipped
+  PASS error content unchanged
+
+Test 5: Non-JSON text passthrough
+  PASS text content unchanged
+
+Test 6: GET passthrough
+  PASS status 200
+  PASS response body passed through
+
+────────────────────────────────────────
+All checks passed!
+
+## Full Regression Summary
+- `node --test test/br-cache.test.js`: PASS (21/21 tests, 13 suites, 0 failures)
+- `npm test` (`node --test test/*.test.js && node bench/retrieval-eval.js`): PASS (1032/1032 tests, 238 suites, 0 failures; retrieval-eval PASS)
+- `node smoke.js`: PASS (6/6 proxy integration checks passed)

@@ -1,0 +1,109 @@
+{
+  "task_id": "br-cache-hardening",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Strict scope & zero new dependencies: edits limited to lib/br-cache.js and test/br-cache.test.js (plain ESM JS, no new external deps, existing tests intact).",
+      "status": "PASS",
+      "proof": [
+        "git diff --name-only confirms task code edits are confined strictly to lib/br-cache.js and test/br-cache.test.js (package.json and package-lock.json untouched); see .agent/tasks/br-cache-hardening/raw/lint.txt.",
+        "lib/br-cache.js:8-21 imports only Node.js built-ins (node:crypto, node:zlib, node:fs, node:path, node:os).",
+        "node --check lib/br-cache.js test/br-cache.test.js exited 0 under Node v22.17.0; see .agent/tasks/br-cache-hardening/raw/build.txt.",
+        "All 14 pre-existing tests in test/br-cache.test.js:36-267 remain intact and pass."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Per-write unique temp filenames & cleanup: unique ${finalPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp with mode 0o600, flag wx, atomic renameSync, error cleanup, and .tmp excluded from scan/stats.",
+      "status": "PASS",
+      "proof": [
+        "lib/br-cache.js:8 imports randomBytes from node:crypto.",
+        "lib/br-cache.js:181-189 writes compressed buffer to `${finalPath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp` with `{ mode: 0o600, flag: 'wx' }`, renames atomically via renameSync, and unlinks tmpPath on error before updating trackedBytes (lib/br-cache.js:191).",
+        "lib/br-cache.js:94 skips all non-.br files in scan() so .tmp files are never counted or pruned.",
+        "test/br-cache.test.js:269-299 verifies a pre-existing stray `${finalPath}.tmp` file is neither clobbered nor deleted while put() stores the real .br entry and leaves no new .tmp files."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Configurable maxDecompressBytes & brotli bomb fail-closed handling: defaults to 32 MiB, validates positive safe integer, passes maxOutputLength to brotliDecompressSync, fails closed as miss without throwing or utimesSync.",
+      "status": "PASS",
+      "proof": [
+        "lib/br-cache.js:25 defines DEFAULT_MAX_DECOMPRESS_BYTES = 32 * 1024 * 1024.",
+        "lib/br-cache.js:63-72 validates Number.isSafeInteger(maxDecompressBytes) && maxDecompressBytes > 0 and falls back to DEFAULT_MAX_DECOMPRESS_BYTES for invalid inputs; lib/br-cache.js:239 exposes maxDecompressBytes.",
+        "lib/br-cache.js:211-220 passes { maxOutputLength: resolvedMaxDecompressBytes } to brotliDecompressSync in get(hash), failing closed with misses += 1 and return null before utimesSync or hits += 1.",
+        "test/br-cache.test.js:301-346,362-378 verifies brotli bomb rejection (null, misses+1, hits unchanged, mtimeMs unchanged), exact-cap round-trip, and invalid-option default fallback; test/br-cache.test.js:50-58 verifies 5 MB round-trip under 32 MiB default."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "put() enforces maxDecompressBytes (non-phantom contract): rejects UTF-8 byte length > resolvedMaxDecompressBytes immediately without compressing, writing, or mutating trackedBytes.",
+      "status": "PASS",
+      "proof": [
+        "lib/br-cache.js:124-125 checks `byteLen < minSize || byteLen > resolvedMaxDecompressBytes` and returns null immediately before hashing, mkdirSync, brotliCompressSync, or disk/trackedBytes mutation.",
+        "test/br-cache.test.js:348-360 verifies ASCII (4097 B) and multi-byte UTF-8 (4098 B) payloads exceeding maxDecompressBytes=4096 return null with 0 entries and empty cacheDir."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "lstatSync symlink safety across has(), get(), put(), and scan() for shardDir and finalPath without breaking ancestor symlinks like macOS /var -> /private/var.",
+      "status": "PASS",
+      "proof": [
+        "lib/br-cache.js:10-19 removes existsSync and statSync completely; lib/br-cache.js:45-61 implements isRealDir() and statRealFile() using lstatSync on shardDir and finalPath only.",
+        "has() (lib/br-cache.js:223-227), get() (lib/br-cache.js:203-207), put() (lib/br-cache.js:131-168,199), and scan() (lib/br-cache.js:83-103) all enforce lstatSync checks and refuse symlinks and non-matching file types.",
+        "test/br-cache.test.js:380-492 verifies symlinked .br files and symlinked shard directories are rejected across has(), get(), put(), stats(), and prune() without mutating targets or timestamps."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Preservation of existing invariants: 0o700/0o600 permissions, incremental trackedBytes, non-phantom oversized-entry eviction, minSize gate, cross-instance persistence, corrupt .br miss handling, and exported API shape.",
+      "status": "PASS",
+      "proof": [
+        "lib/br-cache.js:76,158,183 preserve 0o700 directory and 0o600 file permissions; lib/br-cache.js:179,191-200 preserve incremental trackedBytes and post-prune non-phantom verification; lib/br-cache.js:239 exports put, get, has, stats, prune, minSize, cacheDir, maxDecompressBytes.",
+        "All 14 pre-existing tests in test/br-cache.test.js:36-267 pass without modification; see .agent/tasks/br-cache-hardening/raw/test-unit.txt."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Deterministic new test coverage in test/br-cache.test.js covering unique temp writes, brotli bomb rejection & maxDecompressBytes validation, put() cap rejection, and symlink safety.",
+      "status": "PASS",
+      "proof": [
+        "test/br-cache.test.js:269-299 covers unique temp filenames and stray ${finalPath}.tmp preservation.",
+        "test/br-cache.test.js:301-378 covers brotli bomb rejection, exact-cap round-trip, put() rejection above maxDecompressBytes, and invalid maxDecompressBytes fallback.",
+        "test/br-cache.test.js:380-492 covers symlinked .br file and symlinked shard directory rejection guarded with { skip: process.platform === 'win32' }.",
+        "node --test test/br-cache.test.js passed 21/21 tests (0 failed, 0 skipped); see .agent/tasks/br-cache-hardening/raw/test-unit.txt."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC8",
+      "text": "Full regression suite passes: node --test test/br-cache.test.js, npm test, and node smoke.js all exit 0 with zero failures.",
+      "status": "PASS",
+      "proof": [
+        "node --test test/br-cache.test.js exited 0 (21/21 pass, 13 suites); see .agent/tasks/br-cache-hardening/raw/test-unit.txt.",
+        "npm test exited 0 (1032/1032 pass, 238 suites + bench/retrieval-eval.js PASS); see .agent/tasks/br-cache-hardening/raw/test-unit.txt.",
+        "node smoke.js exited 0 (6/6 proxy checks passed); see .agent/tasks/br-cache-hardening/raw/test-integration.txt."
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "lib/br-cache.js",
+    "test/br-cache.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check lib/br-cache.js test/br-cache.test.js",
+    "node --test test/br-cache.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --stat"
+  ],
+  "known_gaps": []
+}
