@@ -144,6 +144,201 @@ describe('compressContent', () => {
       'minified JSON must preserve the original data'
     )
   })
+
+  it('falls back to text strategy for prototype-chain keys and non-string strategy values', async () => {
+    clearCache()
+    const content = '# Notes\n\n\n\n' + 'This is a long prose line with trailing spaces.          \n\n\n'.repeat(15)
+    for (const badStrategy of ['toString', 'constructor', 'valueOf', '__proto__', null, undefined, 42, {}]) {
+      const result = await compressContent(content, badStrategy, { log: false })
+      assert.strictEqual(result.success, true, `strategy ${String(badStrategy)} should fall back to text`)
+      assert.strictEqual(result.method, 'normalize')
+      assert.strictEqual(result.originalLen, content.length)
+      assert(result.compressedLen < result.originalLen)
+    }
+  })
+
+  it('guards empty and non-string content without throwing or emitting NaN%', async () => {
+    clearCache()
+    for (const input of ['', null, undefined]) {
+      const result = await compressContent(input, 'text', { log: false })
+      assert.deepStrictEqual(result, {
+        success: false,
+        skipped: 'not-compressible',
+        originalLen: 0,
+      })
+      assert.notStrictEqual(result.savings, 'NaN%')
+    }
+  })
+
+  it('blocks outbound textpress HTTP calls when secrets are present in tight prose', async () => {
+    clearCache()
+    let hit = false
+    const server = http.createServer((req, res) => {
+      hit = true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ message: { content: 'Should never be called.' } }))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    const savedKey = process.env.OPENROUTER_API_KEY
+    delete process.env.OPENROUTER_API_KEY
+    try {
+      const secretFixtures = [
+        'sk-ant-test0000000000000000000000',
+        'ghp_000000000000000000000000000000000000',
+        'API_KEY=dummy_secret_value_123456',
+      ]
+      for (const secret of secretFixtures) {
+        const content = `Token ${secret}. ` + 'This is already tight prose with no excess whitespace at all. '.repeat(8).trim()
+        const result = await compressContent(content, 'text', {
+          log: false,
+          compressionConfig: { textpressOllamaUrl: `http://127.0.0.1:${port}` },
+        })
+        assert.strictEqual(result.success, false)
+        assert.strictEqual(result.skipped, 'not-compressible')
+        assert.strictEqual(result.originalLen, content.length)
+        assert.strictEqual(hit, false, `textpress must not be called for secret ${secret}`)
+      }
+    } finally {
+      if (savedKey !== undefined) process.env.OPENROUTER_API_KEY = savedKey
+      await new Promise(r => server.close(r))
+    }
+  })
+
+  it('returns skipped secrets-detected with zero HTTP requests when only textpress is configured', async () => {
+    clearCache()
+    let hit = false
+    const server = http.createServer((req, res) => {
+      hit = true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ message: { content: 'Should never be called.' } }))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    const savedKey = process.env.OPENROUTER_API_KEY
+    delete process.env.OPENROUTER_API_KEY
+    try {
+      const stages = ['textpress']
+      const content = 'Credentials sk-ant-test0000000000000000000000 and ghp_000000000000000000000000000000000000. ' +
+        'Additional prose to exceed minimum compression size threshold easily. '.repeat(6).trim()
+      const result = await compressContent(content, 'text', {
+        log: false,
+        compressionConfig: {
+          stages,
+          textpressOllamaUrl: `http://127.0.0.1:${port}`,
+        },
+      })
+      assert.strictEqual(result.success, false)
+      assert.strictEqual(result.skipped, 'secrets-detected')
+      assert.strictEqual(result.originalLen, content.length)
+      assert.strictEqual(hit, false)
+      assert.deepStrictEqual(stages, ['textpress'])
+    } finally {
+      if (savedKey !== undefined) process.env.OPENROUTER_API_KEY = savedKey
+      await new Promise(r => server.close(r))
+    }
+  })
+
+  it('returns skipped secrets-detected with zero HTTP requests when only llmlingua is configured', async () => {
+    clearCache()
+    let hit = false
+    const server = http.createServer((req, res) => {
+      hit = true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ compressed_prompt: 'Should never be called.' }))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    try {
+      const stages = ['llmlingua']
+      const content = 'Config API_KEY=dummy_secret_value_123456 with enough surrounding prose. ' +
+        'Repeated explanation text to exceed the minimum block size for llmlingua. '.repeat(6).trim()
+      const result = await compressContent(content, 'text', {
+        log: false,
+        compressionConfig: {
+          stages,
+          llmLinguaUrl: `http://127.0.0.1:${port}`,
+        },
+      })
+      assert.strictEqual(result.success, false)
+      assert.strictEqual(result.skipped, 'secrets-detected')
+      assert.strictEqual(result.originalLen, content.length)
+      assert.strictEqual(hit, false)
+      assert.deepStrictEqual(stages, ['llmlingua'])
+    } finally {
+      await new Promise(r => server.close(r))
+    }
+  })
+
+  it('compresses secret-bearing whitespace-heavy prose locally without HTTP egress, redaction markers, or mutating stages', async () => {
+    clearCache()
+    let hit = false
+    const server = http.createServer((req, res) => {
+      hit = true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ message: { content: 'Should never be called.' } }))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    const savedKey = process.env.OPENROUTER_API_KEY
+    delete process.env.OPENROUTER_API_KEY
+    try {
+      const secret = 'sk-ant-test0000000000000000000000'
+      const callerStages = ['textpress', 'whitespace']
+      const content = `# Local Config\n\n\n\nAPI_KEY=dummy_secret_value_123456\n${secret}          \n\n\n` +
+        'This line has excess trailing spaces and blank lines.          \n\n\n'.repeat(12)
+      const result = await compressContent(content, 'text', {
+        log: false,
+        compressionConfig: {
+          stages: callerStages,
+          textpressOllamaUrl: `http://127.0.0.1:${port}`,
+        },
+      })
+      assert.strictEqual(result.success, true)
+      assert.strictEqual(result.method, 'normalize')
+      assert.strictEqual(result.originalLen, content.length)
+      assert(result.compressedLen < result.originalLen)
+      assert.strictEqual(hit, false)
+      assert(result.compressed.includes(secret), 'local secret value must remain intact')
+      assert(result.compressed.includes('API_KEY=dummy_secret_value_123456'), 'env assignment secret must remain intact')
+      assert(!result.compressed.includes('‹redacted:'), 'local file compression must not inject redaction markers')
+      assert.deepStrictEqual(callerStages, ['textpress', 'whitespace'], 'caller stages array must not be mutated')
+    } finally {
+      if (savedKey !== undefined) process.env.OPENROUTER_API_KEY = savedKey
+      await new Promise(r => server.close(r))
+    }
+  })
+
+  it('allows outbound textpress on secret-bearing content only when redact is explicitly disabled', async () => {
+    clearCache()
+    let hit = false
+    const server = http.createServer((req, res) => {
+      hit = true
+      let body = ''
+      req.on('data', c => body += c)
+      req.on('end', () => {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ message: { content: 'Compressed opt-out summary.' } }))
+      })
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    try {
+      const content = 'Token sk-ant-test0000000000000000000000. ' +
+        'The quick brown fox jumps over the lazy dog repeatedly in plain prose. '.repeat(8).trim()
+      const result = await compressContent(content, 'text', {
+        log: false,
+        redact: false,
+        compressionConfig: { textpressOllamaUrl: `http://127.0.0.1:${port}` },
+      })
+      assert.strictEqual(result.success, true)
+      assert.strictEqual(result.method, 'textpress')
+      assert.strictEqual(result.compressed, 'Compressed opt-out summary.')
+      assert.strictEqual(hit, true)
+    } finally {
+      await new Promise(r => server.close(r))
+    }
+  })
 })
 
 describe('compressFile', () => {

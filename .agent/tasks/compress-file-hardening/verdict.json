@@ -1,0 +1,62 @@
+{
+  "task_id": "compress-file-hardening",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Inspected git branch (fix/compress-file-hardening), git status --short, git diff --name-only, git diff --stat (2 files changed, 232 insertions(+), 2 deletions(-)), and git diff package.json package-lock.json (empty). Only lib/compress-file.js and test/compress-file.test.js are modified outside .agent/tasks/compress-file-hardening/, using plain Node.js ESM with zero new dependencies. git diff --unified=0 test/compress-file.test.js confirms a single pure insertion hunk (@@ -146,0 +147,195 @@), leaving all 20 pre-existing tests untouched; node --check lib/compress-file.js test/compress-file.test.js exited 0."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Inspected lib/compress-file.js:80-82: strategyConfig resolves via typeof strategy === 'string' && Object.hasOwn(STRATEGIES, strategy) ? STRATEGIES[strategy] : STRATEGIES.text. Verified by passing unit test at test/compress-file.test.js:148-158 covering 'toString', 'constructor', 'valueOf', '__proto__', null, undefined, 42, and {} falling back cleanly to STRATEGIES.text (method === 'normalize')."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Inspected lib/compress-file.js:72-78 (immediate early return { success: false, skipped: 'not-compressible', originalLen: typeof content === 'string' ? content.length : 0 } for non-string or empty content before redactText/compressBlock) and lib/compress-file.js:129-131 (savings guarded with content.length > 0 ? ... : '0.0%'). Verified by passing test at test/compress-file.test.js:160-171 covering '', null, and undefined with no throw and no 'NaN%'."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Inspected lib/compress-file.js:10,12,95-110 and lib/redact.js. compressContent imports redactText from ./redact.js, defines OUTBOUND_STAGES = new Set(['textpress', 'llmlingua']), and when redaction is not disabled (options.redact !== false && options.compressionConfig?.redact !== false) and compressConfig.stages includes an outbound stage and redactText(content).count > 0, filters OUTBOUND_STAGES into a fresh array without mutating caller or STRATEGIES arrays, returning { success: false, skipped: 'secrets-detected', originalLen: content.length } if empty or invoking compressBlock on intact unredacted content for remaining local stages. Verified by passing tests at test/compress-file.test.js:173-341."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Inspected test/compress-file.test.js:148-341: all 7 new deterministic tests pass under node --test test/compress-file.test.js (27/27 pass), covering prototype/non-string strategy fallback, empty/non-string guards, zero HTTP requests (hit === false) to ephemeral 127.0.0.1:0 mock textpressOllamaUrl and llmLinguaUrl servers for sk-ant-/ghp_/API_KEY= fixtures, local whitespace compression preserving secrets verbatim without redaction markers or mutating caller stages, and explicit redact: false opt-out, with server.close awaited in finally blocks."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Re-ran all required verification commands cleanly: node --check lib/compress-file.js test/compress-file.test.js (exit 0), node --test test/compress-file.test.js (exit 0; 27/27 pass, 5 suites), npm test (exit 0; 1065/1065 pass, 242 suites + bench/retrieval-eval.js PASS), and node smoke.js (exit 0; All checks passed!)."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/compress-file-hardening .agent/tasks/compress-file-hardening/raw",
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff --stat",
+    "git diff lib/compress-file.js test/compress-file.test.js",
+    "git diff --unified=0 test/compress-file.test.js",
+    "git diff package.json package-lock.json",
+    "node --check lib/compress-file.js test/compress-file.test.js",
+    "node --test test/compress-file.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/compress-file-hardening/spec.md",
+    ".agent/tasks/compress-file-hardening/evidence.md",
+    ".agent/tasks/compress-file-hardening/evidence.json",
+    ".agent/tasks/compress-file-hardening/raw/build.txt",
+    ".agent/tasks/compress-file-hardening/raw/lint.txt",
+    ".agent/tasks/compress-file-hardening/raw/test-unit.txt",
+    ".agent/tasks/compress-file-hardening/raw/test-integration.txt",
+    "lib/compress-file.js",
+    "lib/redact.js",
+    "test/compress-file.test.js"
+  ]
+}

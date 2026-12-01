@@ -1,0 +1,73 @@
+Targeted Unit & Local-HTTP-Server Tests
+=======================================
+
+Command: node --test test/compress-file.test.js
+Exit code: 0
+Output:
+▶ detectFileStrategy
+  ✔ detects claude-rules strategy for CLAUDE.md files (0.266458ms)
+  ✔ detects markdown strategy for .md files (0.042125ms)
+  ✔ detects json strategy for .json files (0.0365ms)
+  ✔ defaults to text strategy for unknown extensions (0.042958ms)
+✔ detectFileStrategy (0.80175ms)
+▶ compressContent
+  ✔ returns success result for compressible content (56.360375ms)
+  ✔ returns skipped result for non-compressible content (0.088417ms)
+  ✔ returns skipped (not method: unknown) when async textpress cannot reach a backend (1.951334ms)
+  ✔ awaits async textpress stage via compressBlock when Ollama backend is available (48.574084ms)
+  ✔ uses strategy-specific stages (0.138375ms)
+  ✔ json strategy output stays valid JSON (a .json file must not become TOON) (37.962125ms)
+  ✔ falls back to text strategy for prototype-chain keys and non-string strategy values (37.516833ms)
+  ✔ guards empty and non-string content without throwing or emitting NaN% (0.109334ms)
+  ✔ blocks outbound textpress HTTP calls when secrets are present in tight prose (1.038459ms)
+  ✔ returns skipped secrets-detected with zero HTTP requests when only textpress is configured (0.193541ms)
+  ✔ returns skipped secrets-detected with zero HTTP requests when only llmlingua is configured (0.153ms)
+  ✔ compresses secret-bearing whitespace-heavy prose locally without HTTP egress, redaction markers, or mutating stages (37.334625ms)
+  ✔ allows outbound textpress on secret-bearing content only when redact is explicitly disabled (39.803041ms)
+✔ compressContent (261.630542ms)
+▶ compressFile
+  ✔ compresses a file and creates backup (38.842458ms)
+  ✔ does not overwrite an existing backup on re-run (preserves the pristine original) (37.418584ms)
+  ✔ returns dry run result without writing file (0.429792ms)
+  ✔ returns error for non-existent file (0.077791ms)
+  ✔ respects noBackup option (0.417875ms)
+✔ compressFile (77.3845ms)
+▶ compressFiles
+  ✔ compresses multiple files (769.672167ms)
+✔ compressFiles (769.85725ms)
+▶ formatResult
+  ✔ formats successful compression result (0.204417ms)
+  ✔ formats dry run result (0.044791ms)
+  ✔ formats skipped result (0.038208ms)
+  ✔ formats error result (0.020541ms)
+✔ formatResult (0.4015ms)
+ℹ tests 27
+ℹ suites 5
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1171.621167
+
+Full Repository Test Suite
+==========================
+
+Command: npm test
+Runs: node --test test/*.test.js && node bench/retrieval-eval.js
+Exit code: 0
+Summary:
+ℹ tests 1065
+ℹ suites 242
+ℹ pass 1065
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8476.803417
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931
+MEAN Recall:  46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

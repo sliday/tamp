@@ -1,0 +1,41 @@
+Integration / Smoke Test Verification
+=====================================
+
+Command: node smoke.js
+Exit code: 0
+Output:
+
+tamp smoke test (proxy :62999 -> echo :62998)
+
+Test 1: JSON minification
+  PASS compressed (minify or toon)
+  PASS shorter than original
+  PASS shorter than or equal to minified
+  method: toon
+  savings: 234 -> 164 chars (-29.9%)
+
+Test 2: TOON encoding for tabular data
+  PASS TOON is shorter than minified
+  PASS TOON is shorter than original
+  savings: 480 -> 187 chars (-61.0%)
+
+Test 3: Cache-safe mode (only latest message compressed)
+  PASS historical tool_result unchanged (cache-safe)
+  PASS latest tool_result compressed
+
+Test 4: Error results skipped
+  PASS error content unchanged
+
+Test 5: Non-JSON text passthrough
+  PASS text content unchanged
+
+Test 6: GET passthrough
+  PASS status 200
+  PASS response body passed through
+
+────────────────────────────────────────
+All checks passed!
+
+Regression summary:
+- End-to-end proxy smoke suite (JSON minification, TOON tabular encoding, cache-safe mode, error skip, non-JSON passthrough, GET passthrough) passed all 6 tests with zero regressions.
+- Local HTTP mock server tests in test/compress-file.test.js verified zero outbound egress to both Ollama textpress and LLMLingua endpoints on secret-bearing files, clean server teardown in finally blocks, and intact opt-out/non-secret textpress behavior.

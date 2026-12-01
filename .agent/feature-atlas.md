@@ -1,7 +1,7 @@
 # Tamp Feature Atlas
 
 Comprehensive map of all states, modes, entrypoints, stages, and surfaces in `@sliday/tamp` (`v0.9.1`).
-Last updated: 2026-12-01 (Cycle 14).
+Last updated: 2026-12-01 (Cycle 15).
 
 ---
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-01 (Cycle 14).
 | `settings` / `config` | `--help`, TTY required | Interactive Ink `LevelPicker` → writes `level=` or `TAMP_STAGES=` via `writeConfigField` |
 | `status` | `loadConfig().port` | Queries `/health` via bounded `fetchHealth` (64 KiB default cap, strict `normalizePort` validation, once-settled); prints version, active stages, requests, tokens saved, sidecar, `cacheHitRate`; exits `0` (running) / `1` (stopped) |
 | `stop` | `loadConfig().port` | `reconcileStalePidFile` (strict `normalizePort`, owner-only `0o700`/`0o600` PID files, PID-reuse `isTampProcess` check) → `SIGTERM` → poll 2s → `SIGKILL` (guarded) → `clearPidFile` |
-| `compress-config` | `--dry-run`, `--no-backup`, `<file...>` | Auto-detects strategy (`claude-rules`, `markdown`, `json`, `text`) → async `compressBlock` → `.bak` backup + overwrite |
+| `compress-config` | `--dry-run`, `--no-backup`, `<file...>` | Auto-detects strategy (`claude-rules`, `markdown`, `json`, `text`, `Object.hasOwn`-guarded) → zero-secret-egress guard strips outbound `textpress`/`llmlingua` when `redactText` detects secrets → async `compressBlock` (empty/NaN-safe) → `.bak` backup + overwrite |
 | `install-service` / `uninstall-service` | macOS (`launchd`) / Linux (`systemd --user`) | Writes LaunchAgent plist or systemd user unit; fails cleanly on unsupported OS |
 | `version` / `-v` / `--version` | — | Prints `Tamp v<VERSION>` |
 | `help` / `-h` / `--help` | — | Prints CLI usage and config path |
