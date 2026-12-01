@@ -5,7 +5,13 @@
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { detectTaskType, generateOutputRules, OUTPUT_MODES } from '../lib/rules-generator.js'
+import {
+  detectTaskType,
+  generateOutputRules,
+  injectOutputRules,
+  OUTPUT_MODES,
+  PER_AGENT_OVERRIDES,
+} from '../lib/rules-generator.js'
 
 describe('detectTaskType', () => {
   // Safe task patterns
@@ -185,5 +191,245 @@ describe('generateOutputRules', () => {
     const rules = generateOutputRules('invalid', 'safe')
     assert(rules.length > 0)
     assert(rules.includes('Balanced'))
+  })
+
+  it('guards prototype-chain keys passed as mode', () => {
+    const protoKeys = ['toString', 'constructor', 'valueOf', '__proto__']
+    const expectedBalancedSafe = generateOutputRules('balanced', 'safe')
+
+    for (const key of protoKeys) {
+      const safeRules = generateOutputRules(key, 'safe')
+      assert.strictEqual(typeof safeRules, 'string')
+      assert.strictEqual(safeRules, expectedBalancedSafe)
+
+      const complexRules = generateOutputRules(key, 'complex')
+      assert.strictEqual(typeof complexRules, 'string')
+      assert.strictEqual(complexRules, '')
+
+      const dangerousRules = generateOutputRules(key, 'dangerous')
+      assert.strictEqual(typeof dangerousRules, 'string')
+      assert.strictEqual(dangerousRules, '')
+    }
+  })
+
+  it('guards prototype-chain and unknown keys passed as taskType', () => {
+    const invalidTaskTypes = ['toString', 'constructor', 'valueOf', '__proto__', 'unknown']
+    const expectedConservative = generateOutputRules('conservative', 'safe')
+
+    for (const taskType of invalidTaskTypes) {
+      for (const mode of ['balanced', 'aggressive', 'invalid', 'toString']) {
+        const result = generateOutputRules(mode, taskType)
+        assert.strictEqual(typeof result, 'string')
+        assert.strictEqual(result, '')
+      }
+
+      const conservative = generateOutputRules('conservative', taskType)
+      assert.strictEqual(typeof conservative, 'string')
+      assert.strictEqual(conservative, expectedConservative)
+    }
+  })
+
+  it('guards prototype-chain keys passed as agent and preserves valid overrides', () => {
+    const protoKeys = ['toString', 'constructor', 'valueOf', '__proto__']
+    const sharedBalancedSafe = generateOutputRules('balanced', 'safe')
+    const sharedAggressiveComplex = generateOutputRules('aggressive', 'complex')
+    const sharedConservative = generateOutputRules('conservative', 'safe')
+
+    for (const key of protoKeys) {
+      assert.strictEqual(generateOutputRules('balanced', 'safe', key), sharedBalancedSafe)
+      assert.strictEqual(generateOutputRules('aggressive', 'complex', key), sharedAggressiveComplex)
+      assert.strictEqual(generateOutputRules('conservative', 'safe', key), sharedConservative)
+
+      // Known agent with prototype-chain taskType must never leak Object.prototype properties
+      const codexBalanced = generateOutputRules('balanced', key, 'codex')
+      assert.strictEqual(typeof codexBalanced, 'string')
+      assert.strictEqual(codexBalanced, '')
+
+      const codexAggressive = generateOutputRules('aggressive', key, 'codex')
+      assert.strictEqual(typeof codexAggressive, 'string')
+      assert.strictEqual(codexAggressive, '')
+
+      const codexConservative = generateOutputRules('conservative', key, 'codex')
+      assert.strictEqual(typeof codexConservative, 'string')
+      assert.strictEqual(codexConservative, sharedConservative)
+    }
+
+    // Valid per-agent overrides remain intact
+    assert.strictEqual(generateOutputRules('balanced', 'safe', 'codex'), PER_AGENT_OVERRIDES.codex.safe)
+    assert.strictEqual(generateOutputRules('aggressive', 'complex', 'codex'), PER_AGENT_OVERRIDES.codex.complex)
+  })
+})
+
+describe('injectOutputRules', () => {
+  it('returns existingContent untouched when generateOutputRules returns empty string', () => {
+    const doc = '# Project\n\nExisting content.\n'
+    assert.strictEqual(injectOutputRules(doc, 'balanced', 'dangerous'), doc)
+    assert.strictEqual(injectOutputRules(doc, 'balanced', 'complex'), doc)
+    assert.strictEqual(injectOutputRules(doc, 'balanced', 'toString'), doc)
+    assert.strictEqual(injectOutputRules('', 'balanced', 'dangerous'), '')
+  })
+
+  it('handles empty and whitespace-only existingContent cleanly without leading blank lines', () => {
+    const expected = generateOutputRules('balanced', 'safe').trim() + '\n'
+    assert.strictEqual(injectOutputRules('', 'balanced', 'safe'), expected)
+    assert.strictEqual(injectOutputRules('   \n\t\n  ', 'balanced', 'safe'), expected)
+    assert(!expected.startsWith('\n'))
+  })
+
+  it('appends rules cleanly to existing markdown and ignores inline prose mentions', () => {
+    const doc = '# Guide\n\nSee ## Token-Efficient Output for details.\n'
+    const rules = generateOutputRules('conservative', 'safe').trim()
+    const result = injectOutputRules(doc, 'conservative', 'safe')
+
+    assert.strictEqual(result, doc.trimEnd() + '\n\n' + rules + '\n')
+    assert(result.includes('See ## Token-Efficient Output for details.'))
+  })
+
+  it('replaces rules section at start of file without losing trailing ## and # sections', () => {
+    const initial = [
+      '## Token-Efficient Output (Balanced Mode)',
+      '',
+      'Old intro.',
+      '',
+      '### Core Rules',
+      '- old rule',
+      '',
+      '## Architecture',
+      'Keep architecture details.',
+      '',
+      '# Appendix',
+      'Keep appendix details.',
+      '',
+    ].join('\n')
+
+    const updated = injectOutputRules(initial, 'conservative', 'safe')
+    const expected = [
+      generateOutputRules('conservative', 'safe').trim(),
+      '',
+      '## Architecture',
+      'Keep architecture details.',
+      '',
+      '# Appendix',
+      'Keep appendix details.',
+      '',
+    ].join('\n')
+
+    assert.strictEqual(updated, expected)
+    assert(!updated.includes('### Core Rules'))
+    assert(!updated.includes('Old intro.'))
+  })
+
+  it('replaces rules section in middle of file without losing preceding or trailing sections', () => {
+    const before = '# Project Rules\n\nFollow repo conventions.\n\n'
+    const after = [
+      '## Testing',
+      'Run npm test before committing.',
+      '',
+      '## Deployment',
+      'Tag releases cleanly.',
+      '',
+      '# Notes',
+      'Final section.',
+      '',
+    ].join('\n')
+    const initial = before + generateOutputRules('aggressive', 'safe').trim() + '\n\n' + after
+
+    const updated = injectOutputRules(initial, 'conservative', 'safe')
+    assert.strictEqual(updated, before + generateOutputRules('conservative', 'safe').trim() + '\n\n' + after)
+    assert(!updated.includes('### Core Rules'))
+    assert(!updated.includes('### Safe Task Maximum Compression'))
+  })
+
+  it('replaces rules section at end of file cleanly', () => {
+    const before = '# Project\n\nCore docs.\n\n'
+    const initial = before + generateOutputRules('balanced', 'safe').trim() + '\n'
+
+    const updated = injectOutputRules(initial, 'aggressive', 'dangerous')
+    assert.strictEqual(updated, before + generateOutputRules('aggressive', 'dangerous').trim() + '\n')
+    assert(!updated.includes('### Safe Task Optimizations'))
+    assert(updated.includes('### Dangerous Task Partial Compression'))
+  })
+
+  it('replaces multi-subsection blocks with ### and #### headings without leaving orphans', () => {
+    const initial = [
+      '# Top',
+      '',
+      '## Token-Efficient Output (Aggressive Mode)',
+      '',
+      '### Core Rules',
+      '- terse',
+      '',
+      '#### Deep Subheading',
+      '- deep detail',
+      '',
+      '### Safe Task Maximum Compression',
+      '- one char',
+      '',
+      '## Keep Me',
+      'Body intact.',
+      '',
+    ].join('\n')
+
+    const updated = injectOutputRules(initial, 'conservative', 'safe')
+    assert.strictEqual(
+      updated,
+      '# Top\n\n' + generateOutputRules('conservative', 'safe').trim() + '\n\n## Keep Me\nBody intact.\n'
+    )
+    assert(!updated.includes('### Core Rules'))
+    assert(!updated.includes('#### Deep Subheading'))
+    assert(!updated.includes('### Safe Task Maximum Compression'))
+  })
+
+  it('handles zero-body section followed immediately by next heading and CRLF endings', () => {
+    const zeroBody = '# Top\n\n## Token-Efficient Output\n## Next\nKeep this.\n'
+    const updatedZero = injectOutputRules(zeroBody, 'conservative', 'safe')
+    assert.strictEqual(
+      updatedZero,
+      '# Top\n\n' + generateOutputRules('conservative', 'safe').trim() + '\n\n## Next\nKeep this.\n'
+    )
+
+    const crlf = '# Top\r\n\r\n## Token-Efficient Output (Balanced Mode)\r\n\r\n### Core Rules\r\n- old\r\n\r\n## Next\r\nKeep CRLF.\r\n'
+    const updatedCrlf = injectOutputRules(crlf, 'conservative', 'safe')
+    assert.strictEqual(
+      updatedCrlf,
+      '# Top\r\n\r\n' + generateOutputRules('conservative', 'safe').trim() + '\n\n## Next\r\nKeep CRLF.\r\n'
+    )
+  })
+
+  it('is byte-for-byte idempotent on repeat calls across modes, layouts, and transitions', () => {
+    const layouts = [
+      '',
+      '   \n',
+      '# Append Target\n\nExisting notes.\n',
+      '# Inline Mention\n\nMentions ## Token-Efficient Output inline.\n',
+      '## Token-Efficient Output (Conservative Mode)\n\nOld.\n\n## After\nKeep.\n',
+      '# Before\n\n## Token-Efficient Output (Balanced Mode)\n\n### Core Rules\n- old\n\n## After\nKeep.\n',
+      '# Before\n\n## Token-Efficient Output (Aggressive Mode)\n\n### Core Rules\n- old\n',
+    ]
+
+    const modePairs = [
+      ['conservative', 'safe'],
+      ['balanced', 'safe'],
+      ['aggressive', 'safe'],
+      ['aggressive', 'dangerous'],
+      ['aggressive', 'complex'],
+    ]
+
+    for (const doc of layouts) {
+      for (const [mode, taskType] of modePairs) {
+        const once = injectOutputRules(doc, mode, taskType)
+        const twice = injectOutputRules(once, mode, taskType)
+        assert.strictEqual(twice, once)
+      }
+
+      // Mode transitions: aggressive -> conservative -> balanced -> aggressive
+      const s1 = injectOutputRules(doc, 'aggressive', 'safe')
+      const s2 = injectOutputRules(s1, 'conservative', 'safe')
+      const s3 = injectOutputRules(s2, 'balanced', 'safe')
+      const s4 = injectOutputRules(s3, 'aggressive', 'safe')
+      assert.strictEqual(injectOutputRules(s2, 'conservative', 'safe'), s2)
+      assert.strictEqual(injectOutputRules(s3, 'balanced', 'safe'), s3)
+      assert.strictEqual(s4, s1)
+    }
   })
 })

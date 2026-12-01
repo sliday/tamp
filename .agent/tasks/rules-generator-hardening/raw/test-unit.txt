@@ -1,0 +1,84 @@
+# Unit Test Evidence — rules-generator-hardening
+
+## Targeted Unit Suite
+$ node --test test/rules-generator.test.js
+Exit code: 0
+
+▶ detectTaskType
+  ✔ detects safe task: add env var (1.389375ms)
+  ✔ detects safe task: fix typo (0.068166ms)
+  ✔ detects safe task: update documentation (0.132ms)
+  ✔ detects safe task: install package (0.059417ms)
+  ✔ detects safe task: add dependency (0.055584ms)
+  ✔ detects safe task: update version (0.063875ms)
+  ✔ detects safe task: format/lint (0.078375ms)
+  ✔ detects dangerous task: security (0.101333ms)
+  ✔ detects dangerous task: debug (0.11675ms)
+  ✔ detects dangerous task: performance (0.246875ms)
+  ✔ detects dangerous task: refactor/architecture (0.037292ms)
+  ✔ detects dangerous task: fix bug (0.02425ms)
+  ✔ detects dangerous task: explain/why/how (0.023375ms)
+  ✔ detects dangerous task: test/coverage (0.024667ms)
+  ✔ does not match dangerous keywords inside ordinary words (0.027625ms)
+  ✔ still matches inflected forms of dangerous keywords (0.024833ms)
+  ✔ detects complex task: ambiguous request (0.022625ms)
+  ✔ detects complex task: empty or null input (0.019916ms)
+  ✔ prioritizes dangerous over safe patterns (0.019875ms)
+✔ detectTaskType (3.687542ms)
+▶ OUTPUT_MODES
+  ✔ has all three modes defined (0.051542ms)
+  ✔ conservative mode has no compression for dangerous tasks (0.025125ms)
+  ✔ balanced mode compresses safe but not dangerous tasks (0.020625ms)
+  ✔ aggressive mode compresses all tasks (0.019167ms)
+✔ OUTPUT_MODES (0.159ms)
+▶ generateOutputRules
+  ✔ returns rules for conservative mode with dangerous task (0.075417ms)
+  ✔ returns empty string for balanced mode with dangerous task (0.021917ms)
+  ✔ returns rules for balanced mode with safe task (0.077542ms)
+  ✔ returns rules for aggressive mode with any task (0.028167ms)
+  ✔ returns rules for conservative mode with safe task (0.022084ms)
+  ✔ defaults to balanced mode for invalid mode (0.023625ms)
+  ✔ guards prototype-chain keys passed as mode (0.09875ms)
+  ✔ guards prototype-chain and unknown keys passed as taskType (0.079833ms)
+  ✔ guards prototype-chain keys passed as agent and preserves valid overrides (0.046917ms)
+✔ generateOutputRules (0.5365ms)
+▶ injectOutputRules
+  ✔ returns existingContent untouched when generateOutputRules returns empty string (0.070125ms)
+  ✔ handles empty and whitespace-only existingContent cleanly without leading blank lines (0.026209ms)
+  ✔ appends rules cleanly to existing markdown and ignores inline prose mentions (0.048042ms)
+  ✔ replaces rules section at start of file without losing trailing ## and # sections (0.069584ms)
+  ✔ replaces rules section in middle of file without losing preceding or trailing sections (0.062459ms)
+  ✔ replaces rules section at end of file cleanly (0.029ms)
+  ✔ replaces multi-subsection blocks with ### and #### headings without leaving orphans (0.047917ms)
+  ✔ handles zero-body section followed immediately by next heading and CRLF endings (0.03025ms)
+  ✔ is byte-for-byte idempotent on repeat calls across modes, layouts, and transitions (0.171209ms)
+✔ injectOutputRules (0.845709ms)
+ℹ tests 41
+ℹ suites 4
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.699375
+
+## Full Repository Test Suite
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+
+Exit code: 0
+Summary:
+ℹ tests 1058
+ℹ suites 242
+ℹ pass 1058
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8435.661958
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

@@ -1,0 +1,67 @@
+{
+  "task_id": "rules-generator-hardening",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:137-141,176-182: generateOutputRules resolves mode with typeof mode === 'string' && Object.hasOwn(OUTPUT_MODES, mode) ? mode : 'balanced' and guards final rules dispatch with Object.hasOwn(rules, resolvedMode). Re-ran node --test test/rules-generator.test.js (41/41 pass), verifying prototype-chain keys ('toString', 'constructor', 'valueOf', '__proto__') resolve to balanced behavior and return strings."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:147-167: shouldCompressMap defines own keys { safe, dangerous, complex } using resolvedMode === 'aggressive' for complex and guards lookup via typeof taskType === 'string' && Object.hasOwn(shouldCompressMap, taskType); conservative mode returns conservative rules regardless of taskType. Verified via node --test test/rules-generator.test.js (41/41 pass)."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:142-152,169-173: both PER_AGENT_OVERRIDES[agent] and nested conservative/taskType override lookups are guarded with Object.hasOwn and typeof override === 'string' && override. Verified via node --test test/rules-generator.test.js (41/41 pass) that prototype keys as agent fall through, prototype taskType keys with agent='codex' never leak functions, and valid codex overrides remain intact."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:264-275,291-293: injectOutputRules returns existingContent untouched when rules is empty, returns trimmedRules + '\\n' for empty/whitespace-only inputs, and appends existingContent.trimEnd() + '\\n\\n' + trimmedRules + '\\n' when no heading line matches /^## Token-Efficient Output[^\\r\\n]*/m (ignoring inline prose mentions). Verified via node --test test/rules-generator.test.js (41/41 pass)."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:274-289: injectOutputRules matches heading lines with /^## Token-Efficient Output[^\\r\\n]*/m, scans after the heading line for the next level-1 or level-2 heading via /\\r?\\n(?=#{1,2}(?:[ \\t]|\\r?$))/m without terminating on ###/#### subheadings, preserves 100% of preceding and trailing sections, and joins cleanly with '\\n\\n' (or '\\n' at EOF). Verified via node --test test/rules-generator.test.js (41/41 pass)."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Inspected lib/rules-generator.js:264-293 and test/rules-generator.test.js:399-434: repeated injectOutputRules calls produce byte-for-byte identical output across conservative, balanced, and aggressive modes, across empty/whitespace/append/inline/start/middle/end layouts, and across mode transitions. Verified via node --test test/rules-generator.test.js (41/41 pass)."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Inspected git diff test/rules-generator.test.js: all 29 pre-existing tests (lines 16-194) are untouched and 12 new deterministic tests (lines 196-434) cover all AC1-AC6 cases. Re-ran node --test test/rules-generator.test.js (41/41 pass) and npm test (1058/1058 pass + bench/retrieval-eval.js PASS)."
+    },
+    {
+      "id": "AC8",
+      "status": "PASS",
+      "reason": "Verified via git branch --show-current (fix/rules-generator-hardening), git status --short, and git diff --name-only that production/test changes are strictly scoped to lib/rules-generator.js and test/rules-generator.test.js (plain ESM JS, zero new dependencies, minimal diff, non-goals untouched). Re-ran node --check lib/rules-generator.js test/rules-generator.test.js (exit 0), node --test test/rules-generator.test.js (exit 0, 41/41 pass), npm test (exit 0, 1058/1058 pass + retrieval-eval PASS), and node smoke.js (exit 0, Tests 1-6 PASS)."
+    }
+  ],
+  "commands_run": [
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff lib/rules-generator.js test/rules-generator.test.js",
+    "node --check lib/rules-generator.js test/rules-generator.test.js",
+    "node --test test/rules-generator.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/rules-generator-hardening/spec.md",
+    ".agent/tasks/rules-generator-hardening/evidence.md",
+    ".agent/tasks/rules-generator-hardening/evidence.json",
+    ".agent/tasks/rules-generator-hardening/raw/build.txt",
+    ".agent/tasks/rules-generator-hardening/raw/lint.txt",
+    ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+    ".agent/tasks/rules-generator-hardening/raw/test-integration.txt",
+    "lib/rules-generator.js",
+    "test/rules-generator.test.js"
+  ]
+}
