@@ -1,0 +1,101 @@
+{
+  "task_id": "lifecycle-health-pid-hardening",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Strict numeric port validation (normalizePort(port)) across PID and probe APIs",
+      "status": "PASS",
+      "proof": [
+        "bin/lifecycle.js:9-18 implements normalizePort(port) accepting integer 1..65535 or /^[1-9]\\d{0,4}$/ string in 1..65535 and returning null otherwise.",
+        "bin/lifecycle.js:20-26 (pidFilePath) and bin/lifecycle.js:40-49 (writePidFile) validate port before any filesystem call and throw RangeError on invalid ports.",
+        "bin/lifecycle.js:51-66 (readPidFile, clearPidFile) return null / undefined immediately without FS calls on invalid ports.",
+        "bin/lifecycle.js:98-100 (checkPort) and bin/lifecycle.js:121-123 (fetchHealth) return Promise.resolve(false) / Promise.resolve(null) immediately without HTTP calls on invalid ports.",
+        "test/lifecycle.test.js:326-409 verifies 29 invalid/traversal inputs across all 6 exported functions plus valid numeric string port normalization (raw/test-unit.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Bounded fetchHealth response accumulation with settled once-guard",
+      "status": "PASS",
+      "proof": [
+        "bin/lifecycle.js:121-165 updates fetchHealth signature to fetchHealth(port, timeoutMs = 1500, { maxBytes = 65536 } = {}).",
+        "bin/lifecycle.js:124 validates maxBytes with Number.isSafeInteger(maxBytes) && maxBytes > 0, falling back to 65536.",
+        "bin/lifecycle.js:126-164 enforces settled once-guard (done), attaches res.on('error'), tracks cumulative chunk byte length, and immediately settles null + calls res.destroy() and req.destroy() when totalBytes > resolvedMaxBytes without buffering the overflowing chunk.",
+        "test/lifecycle.test.js:411-527 verifies oversized single-chunk and streamed multi-chunk rejection (>64 KiB), exact 64 KiB inclusive boundary, custom maxBytes cap, valid numeric string ports, and invalid maxBytes fallback (raw/test-unit.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "checkPort settled once-guard",
+      "status": "PASS",
+      "proof": [
+        "bin/lifecycle.js:98-119 guards checkPort resolution with a settled once-flag (done) across response, res error, req error, and timeout handlers while preserving 200->true, non-200/error/timeout->false behavior.",
+        "test/lifecycle.test.js:200-206, 383-387, 497-504 verify checkPort behavior on 200, closed ports, invalid ports, and string ports (raw/test-unit.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Owner-only permissions in writePidFile with Phase 4 symlink preservation",
+      "status": "PASS",
+      "proof": [
+        "bin/lifecycle.js:45 passes { recursive: true, mode: 0o700 } to mkdirSync(TAMP_DIR, ...).",
+        "bin/lifecycle.js:47 passes { mode: 0o600 } to writeFileSync(file, ...).",
+        "bin/lifecycle.js:32-38 preserves resolvePidPath Phase 4 symlink resolution untouched.",
+        "test/lifecycle.test.js:266-324 (Phase 4 symlink round-trip) and test/lifecycle.test.js:529-544 (owner-only 0o600 permission check skipped on win32) pass (raw/test-unit.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Deterministic unit and local HTTP server tests in test/lifecycle.test.js",
+      "status": "PASS",
+      "proof": [
+        "All 28 pre-existing tests in test/lifecycle.test.js:32-324 remain unmodified and passing.",
+        "14 new deterministic tests in test/lifecycle.test.js:326-544 cover port validation, bounded fetchHealth with clean local HTTP server teardown, and owner-only 0o600 PID file permissions.",
+        "node --test test/lifecycle.test.js passed 42/42 tests across 13 suites in 75.9ms (raw/test-unit.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Code quality, style, and diff discipline",
+      "status": "PASS",
+      "proof": [
+        "Plain Node.js ESM JavaScript with zero new external dependencies (git diff -- package.json is empty; raw/lint.txt).",
+        "Only bin/lifecycle.js and test/lifecycle.test.js modified among source/test files (git diff --stat -- bin/lifecycle.js test/lifecycle.test.js: 2 files changed, 304 insertions(+), 19 deletions(-); raw/lint.txt).",
+        "node --check bin/lifecycle.js test/lifecycle.test.js exited 0 (raw/build.txt)."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Verification gates pass",
+      "status": "PASS",
+      "proof": [
+        "node --check bin/lifecycle.js test/lifecycle.test.js exited 0 (raw/build.txt).",
+        "node --test test/lifecycle.test.js exited 0 with 42/42 passing (raw/test-unit.txt).",
+        "npm test exited 0 with 1046/1046 tests passing and bench/retrieval-eval.js PASS (raw/test-unit.txt).",
+        "node smoke.js exited 0 with all 6 end-to-end checks passing (raw/test-integration.txt)."
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "bin/lifecycle.js",
+    "test/lifecycle.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check bin/lifecycle.js test/lifecycle.test.js",
+    "node --test test/lifecycle.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --stat -- bin/lifecycle.js test/lifecycle.test.js",
+    "git diff -- package.json"
+  ],
+  "known_gaps": []
+}

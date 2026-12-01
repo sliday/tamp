@@ -6,8 +6,23 @@ import { CONFIG_PATH } from '../config.js'
 
 const TAMP_DIR = dirname(CONFIG_PATH)
 
+function normalizePort(port) {
+  if (typeof port === 'number') {
+    return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null
+  }
+  if (typeof port === 'string' && /^[1-9]\d{0,4}$/.test(port)) {
+    const n = Number(port)
+    return n >= 1 && n <= 65535 ? n : null
+  }
+  return null
+}
+
 export function pidFilePath(port) {
-  return join(TAMP_DIR, `tamp-${port}.pid`)
+  const validPort = normalizePort(port)
+  if (validPort === null) {
+    throw new RangeError('Invalid port: expected integer between 1 and 65535')
+  }
+  return join(TAMP_DIR, `tamp-${validPort}.pid`)
 }
 
 // Symlink-safe resolver. Returns the real filesystem path for an existing
@@ -23,15 +38,21 @@ function resolvePidPath(port) {
 }
 
 export function writePidFile(port) {
-  mkdirSync(TAMP_DIR, { recursive: true })
-  const file = resolvePidPath(port)
-  writeFileSync(file, `${process.pid}\n${Date.now()}\n`)
+  const validPort = normalizePort(port)
+  if (validPort === null) {
+    throw new RangeError('Invalid port: expected integer between 1 and 65535')
+  }
+  mkdirSync(TAMP_DIR, { recursive: true, mode: 0o700 })
+  const file = resolvePidPath(validPort)
+  writeFileSync(file, `${process.pid}\n${Date.now()}\n`, { mode: 0o600 })
   return file
 }
 
 export function readPidFile(port) {
+  const validPort = normalizePort(port)
+  if (validPort === null) return null
   try {
-    const [pidStr, startedStr] = readFileSync(resolvePidPath(port), 'utf8').split('\n')
+    const [pidStr, startedStr] = readFileSync(resolvePidPath(validPort), 'utf8').split('\n')
     const pid = Number(pidStr)
     if (!pid) return null
     return { pid, startedAt: Number(startedStr) || null }
@@ -39,7 +60,9 @@ export function readPidFile(port) {
 }
 
 export function clearPidFile(port) {
-  try { unlinkSync(resolvePidPath(port)) } catch {}
+  const validPort = normalizePort(port)
+  if (validPort === null) return
+  try { unlinkSync(resolvePidPath(validPort)) } catch {}
 }
 
 export function isProcessAlive(pid) {
@@ -73,29 +96,71 @@ export function isTampProcess(pid, { readCmd } = {}) {
 }
 
 export function checkPort(port, timeoutMs = 1000) {
+  const validPort = normalizePort(port)
+  if (validPort === null) return Promise.resolve(false)
   return new Promise(resolve => {
-    const req = http.get(`http://127.0.0.1:${port}/health`, (res) => {
+    let settled = false
+    const done = (val) => {
+      if (settled) return
+      settled = true
+      resolve(val)
+    }
+    const req = http.get(`http://127.0.0.1:${validPort}/health`, (res) => {
+      res.on('error', () => done(false))
       res.resume()
-      resolve(res.statusCode === 200)
+      done(res.statusCode === 200)
     })
-    req.on('error', () => resolve(false))
-    req.setTimeout(timeoutMs, () => { req.destroy(); resolve(false) })
+    req.on('error', () => done(false))
+    req.setTimeout(timeoutMs, () => {
+      done(false)
+      req.destroy()
+    })
   })
 }
 
-export function fetchHealth(port, timeoutMs = 1500) {
+export function fetchHealth(port, timeoutMs = 1500, { maxBytes = 65536 } = {}) {
+  const validPort = normalizePort(port)
+  if (validPort === null) return Promise.resolve(null)
+  const resolvedMaxBytes = Number.isSafeInteger(maxBytes) && maxBytes > 0 ? maxBytes : 65536
   return new Promise(resolve => {
-    const req = http.get(`http://127.0.0.1:${port}/health`, (res) => {
-      if (res.statusCode !== 200) { res.resume(); resolve(null); return }
+    let settled = false
+    const done = (val) => {
+      if (settled) return
+      settled = true
+      resolve(val)
+    }
+    const req = http.get(`http://127.0.0.1:${validPort}/health`, (res) => {
+      res.on('error', () => done(null))
+      if (res.statusCode !== 200) {
+        res.resume()
+        done(null)
+        return
+      }
       const chunks = []
-      res.on('data', c => chunks.push(c))
+      let totalBytes = 0
+      res.on('data', (chunk) => {
+        if (settled) return
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        totalBytes += buf.length
+        if (totalBytes > resolvedMaxBytes) {
+          done(null)
+          res.destroy()
+          req.destroy()
+          return
+        }
+        chunks.push(buf)
+      })
       res.on('end', () => {
-        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))) }
-        catch { resolve(null) }
+        if (settled) return
+        try { done(JSON.parse(Buffer.concat(chunks, totalBytes).toString('utf8'))) }
+        catch { done(null) }
       })
     })
-    req.on('error', () => resolve(null))
-    req.setTimeout(timeoutMs, () => { req.destroy(); resolve(null) })
+    req.on('error', () => done(null))
+    req.setTimeout(timeoutMs, () => {
+      done(null)
+      req.destroy()
+    })
   })
 }
 

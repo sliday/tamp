@@ -1,0 +1,29 @@
+# Lint, Diff Hygiene & Dependency Scope Check
+
+Command: git status --short
+Output:
+ M .agent/todo-design-list.md
+ M bin/lifecycle.js
+ M test/lifecycle.test.js
+?? .agent/tasks/lifecycle-health-pid-hardening/
+
+Command: git diff --name-only
+Output:
+.agent/todo-design-list.md
+bin/lifecycle.js
+test/lifecycle.test.js
+
+Command: git diff --stat -- bin/lifecycle.js test/lifecycle.test.js
+Output:
+ bin/lifecycle.js       | 101 ++++++++++++++++++----
+ test/lifecycle.test.js | 222 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 304 insertions(+), 19 deletions(-)
+
+Command: git diff -- package.json
+Exit code: 0
+Output: (empty — zero new external dependencies added)
+
+Notes:
+- Production and test edits are strictly scoped to bin/lifecycle.js and test/lifecycle.test.js.
+- .agent/todo-design-list.md had a pre-existing 1-line working tree modification unrelated to this task and was not modified by this task.
+- Plain Node.js ESM JavaScript matching existing repository style; no TypeScript or external packages added.

@@ -1,0 +1,65 @@
+{
+  "task_id": "lifecycle-health-pid-hardening",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified bin/lifecycle.js:9-18 implements normalizePort(port) accepting integers 1..65535 and /^[1-9]\\d{0,4}$/ strings in 1..65535 while rejecting all invalid, out-of-range, non-integer, leading-zero, whitespace, path-traversal, and non-number/string inputs. pidFilePath (20-26) and writePidFile (40-49) throw RangeError before any FS call; readPidFile (51-60), clearPidFile (62-66), checkPort (98-100), and fetchHealth (121-123) fail closed with zero FS/HTTP access. Confirmed via node --test test/lifecycle.test.js (42/42 pass)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified bin/lifecycle.js:121-165 implements fetchHealth(port, timeoutMs = 1500, { maxBytes = 65536 } = {}) with positive safe-integer maxBytes validation (fallback 65536), settled once-guard (done), res.on('error') listener, cumulative Buffer byte tracking, and immediate done(null) + res.destroy() + req.destroy() when totalBytes > resolvedMaxBytes without buffering the overflowing chunk, while inclusively allowing totalBytes <= resolvedMaxBytes and preserving non-200, JSON parse error, request error, and timeout behavior. Confirmed via node --test test/lifecycle.test.js (42/42 pass)."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified bin/lifecycle.js:98-119 guards checkPort resolution with a settled once-flag (done) across response, res error, req error, and timeout (done(false) before req.destroy()) handlers while preserving 200->true (after res.resume()) and non-200/error/timeout->false behavior. Confirmed via node --test test/lifecycle.test.js (42/42 pass)."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified bin/lifecycle.js:45 passes { recursive: true, mode: 0o700 } to mkdirSync(TAMP_DIR, ...) and bin/lifecycle.js:47 passes { mode: 0o600 } to writeFileSync(file, ...), while bin/lifecycle.js:32-38 preserves Phase 4 resolvePidPath symlink resolution untouched. Both Phase 4 symlink round-trip tests and the new 0o600 permission test ((statSync(file).mode & 0o077) === 0) passed in node --test test/lifecycle.test.js."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified via git diff test/lifecycle.test.js and direct inspection that all 28 pre-existing tests (lines 32-324) are unmodified and passing, and 14 new deterministic tests (lines 326-544) cover 29 invalid/traversal port inputs across all 6 exported functions, valid numeric string port normalization, local ephemeral HTTP server tests (with closeAllConnections/close teardown) for single-chunk and streamed >64 KiB overflow, exact 64 KiB boundary, custom maxBytes cap, invalid maxBytes fallback, and POSIX 0o600 PID permissions skipped on win32. Executed node --test test/lifecycle.test.js: 42/42 passed in 72.3ms."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Verified plain Node.js ESM JavaScript matching repo conventions, zero new dependencies (git diff -- package.json empty), branch fix/lifecycle-health-pid-hardening (not main), and minimal scoped diff limited to bin/lifecycle.js and test/lifecycle.test.js (2 files changed, 304 insertions(+), 19 deletions(-)); node --check bin/lifecycle.js test/lifecycle.test.js exited 0."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Freshly re-ran all verification gates against current code: node --check bin/lifecycle.js test/lifecycle.test.js exited 0; node --test test/lifecycle.test.js exited 0 (42/42 pass, 13 suites, 0 fail); npm test exited 0 (1046/1046 pass, 241 suites, 0 fail + bench/retrieval-eval.js PASS); node smoke.js exited 0 (all 6 end-to-end checks passed)."
+    }
+  ],
+  "commands_run": [
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff bin/lifecycle.js test/lifecycle.test.js",
+    "git diff --stat -- bin/lifecycle.js test/lifecycle.test.js",
+    "git diff -- package.json",
+    "git diff -- .agent/todo-design-list.md",
+    "node --check bin/lifecycle.js test/lifecycle.test.js",
+    "node --test test/lifecycle.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/lifecycle-health-pid-hardening/spec.md",
+    ".agent/tasks/lifecycle-health-pid-hardening/evidence.md",
+    ".agent/tasks/lifecycle-health-pid-hardening/evidence.json",
+    ".agent/tasks/lifecycle-health-pid-hardening/raw/build.txt",
+    ".agent/tasks/lifecycle-health-pid-hardening/raw/lint.txt",
+    ".agent/tasks/lifecycle-health-pid-hardening/raw/test-unit.txt",
+    ".agent/tasks/lifecycle-health-pid-hardening/raw/test-integration.txt",
+    "bin/lifecycle.js",
+    "test/lifecycle.test.js"
+  ]
+}

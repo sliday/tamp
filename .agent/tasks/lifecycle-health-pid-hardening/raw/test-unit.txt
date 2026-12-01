@@ -1,0 +1,94 @@
+# Unit & Local HTTP Server Tests
+
+## 1. Targeted suite: `node --test test/lifecycle.test.js`
+Exit code: 0
+
+▶ pidFilePath
+  ✔ returns a path ending with tamp-<port>.pid (0.659041ms)
+✔ pidFilePath (1.0525ms)
+▶ writePidFile + readPidFile + clearPidFile
+  ✔ writes current pid and timestamp, reads them back (0.481625ms)
+  ✔ clearPidFile removes the file without error if missing (0.229ms)
+  ✔ readPidFile returns null when file missing (0.078583ms)
+  ✔ readPidFile returns null when pid is 0 or malformed (0.20375ms)
+✔ writePidFile + readPidFile + clearPidFile (1.101208ms)
+▶ isProcessAlive
+  ✔ returns true for the current process (0.073166ms)
+  ✔ returns false for an obviously-dead pid (0.066833ms)
+  ✔ returns false for falsy input (0.029166ms)
+✔ isProcessAlive (0.285709ms)
+▶ isTampProcess
+  ✔ returns false for falsy pid (0.066625ms)
+  ✔ returns true when command mentions tamp or node running tamp (0.120625ms)
+  ✔ returns false for unrelated processes (0.075667ms)
+  ✔ returns null when ps fails or is unavailable (0.0355ms)
+  ✔ does not throw when probing a live pid directly (4.044042ms)
+✔ isTampProcess (4.416583ms)
+▶ reconcileStalePidFile
+  ✔ removes file when pid is dead (0.342458ms)
+  ✔ keeps file when pid is alive and belongs to tamp (0.21025ms)
+  ✔ keeps file when pid is alive and process identity cannot be determined (null) (0.177959ms)
+  ✔ removes file with reason=pid-reused when pid is alive but unrelated (0.214333ms)
+  ✔ is a no-op when no file exists (0.040083ms)
+✔ reconcileStalePidFile (1.056959ms)
+▶ formatAge
+  ✔ formats seconds, minutes, hours, days (0.044583ms)
+  ✔ handles zero, null, negative (0.022625ms)
+✔ formatAge (0.090375ms)
+▶ checkPort + fetchHealth (against a fake /health server)
+  ✔ checkPort returns true when /health answers 200 (6.382583ms)
+  ✔ checkPort returns false on closed port (0.551208ms)
+  ✔ fetchHealth returns parsed JSON body (0.663708ms)
+  ✔ diagnoseBindConflict identifies Tamp via /health version (0.445083ms)
+✔ checkPort + fetchHealth (against a fake /health server) (9.168ms)
+▶ diagnoseBindConflict on non-Tamp port
+  ✔ reports kind=other when /health does not return tamp shape (0.563959ms)
+✔ diagnoseBindConflict on non-Tamp port (0.828334ms)
+▶ installShutdown
+  ✔ registers listeners for SIGINT, SIGTERM, SIGHUP and cleans up on uninstall (0.11875ms)
+✔ installShutdown (0.13825ms)
+▶ Phase 4: symlink-safe PID path resolution
+  ✔ writePidFile/readPidFile operate on realpath when PID path is a symlink (0.869375ms)
+  ✔ handles PID file paths with spaces in the directory name (round-trip) (0.183833ms)
+✔ Phase 4: symlink-safe PID path resolution (1.085417ms)
+▶ strict numeric port validation
+  ✔ pidFilePath throws RangeError on invalid/traversal ports (0.240667ms)
+  ✔ writePidFile throws RangeError on invalid/traversal ports (0.072791ms)
+  ✔ readPidFile returns null on invalid/traversal ports (0.029042ms)
+  ✔ clearPidFile is a safe no-op on invalid/traversal ports (0.029209ms)
+  ✔ checkPort resolves false on invalid/traversal ports (0.0355ms)
+  ✔ fetchHealth resolves null on invalid/traversal ports (0.034125ms)
+  ✔ accepts valid numeric string ports and normalizes them (0.209459ms)
+✔ strict numeric port validation (0.708166ms)
+▶ fetchHealth bounded response accumulation
+  ✔ rejects oversized single-chunk /health response exceeding default 64 KiB cap (1.756708ms)
+  ✔ rejects streamed multi-chunk /health response exceeding default 64 KiB cap without hanging (0.936334ms)
+  ✔ accepts valid JSON right at and under default 64 KiB cap (0.83725ms)
+  ✔ enforces custom maxBytes cap inclusively and rejects overflow (0.713625ms)
+  ✔ accepts valid numeric string port for checkPort and fetchHealth (0.5615ms)
+  ✔ falls back to 64 KiB default on invalid maxBytes values (3.474417ms)
+✔ fetchHealth bounded response accumulation (9.237875ms)
+▶ PID file owner-only permissions
+  ✔ creates PID file with 0o600 permissions (no group/other bits) (0.321583ms)
+✔ PID file owner-only permissions (0.340625ms)
+ℹ tests 42
+ℹ suites 13
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75.924458
+
+## 2. Full test suite: `npm test` (`node --test test/*.test.js && node bench/retrieval-eval.js`)
+Exit code: 0
+Summary:
+- tests: 1046
+- suites: 241
+- pass: 1046
+- fail: 0
+- cancelled: 0
+- skipped: 0
+- todo: 0
+- duration_ms: 8462.249042
+- bench/retrieval-eval.js: MEAN NDCG@10 0.441 -> 0.931, Recall 46.7% -> 100.0%, definition survival 100.0% — PASS
