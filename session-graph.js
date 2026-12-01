@@ -2,9 +2,16 @@ import { createHash } from 'node:crypto'
 
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000
 const MAX_SESSIONS = 50
+const MAX_REFS = 2000
 const MIN_BYTES = 512
 
-export function createSessionStore({ ttlMs = SESSION_TTL_MS, maxSessions = MAX_SESSIONS, brCache = null } = {}) {
+function normalizePositiveInt(value, fallback) {
+  return Number.isSafeInteger(value) && value > 0 ? value : fallback
+}
+
+export function createSessionStore({ ttlMs = SESSION_TTL_MS, maxSessions = MAX_SESSIONS, maxRefs = MAX_REFS, brCache = null } = {}) {
+  const resolvedMaxSessions = normalizePositiveInt(maxSessions, MAX_SESSIONS)
+  const resolvedMaxRefs = normalizePositiveInt(maxRefs, MAX_REFS)
   const store = new Map()
 
   function prune() {
@@ -20,13 +27,15 @@ export function createSessionStore({ ttlMs = SESSION_TTL_MS, maxSessions = MAX_S
     let bucket = store.get(key)
     if (bucket) {
       bucket.lastSeen = Date.now()
+      store.delete(key)
+      store.set(key, bucket)
       return bucket
     }
-    if (store.size >= maxSessions) {
+    while (store.size >= resolvedMaxSessions) {
       const oldest = store.keys().next().value
       store.delete(oldest)
     }
-    bucket = createSessionBucket({ brCache })
+    bucket = createSessionBucket({ brCache, maxRefs: resolvedMaxRefs })
     store.set(key, bucket)
     return bucket
   }
@@ -37,7 +46,8 @@ export function createSessionStore({ ttlMs = SESSION_TTL_MS, maxSessions = MAX_S
 // A bucket tracks per-session graph state. Optionally pipes large target
 // bodies through a Brotli disk cache so the in-memory structure stays lean
 // and content persists across proxy restarts for Phase 5 rehydration.
-export function createSessionBucket({ brCache = null } = {}) {
+export function createSessionBucket({ brCache = null, maxRefs = MAX_REFS } = {}) {
+  const resolvedMaxRefs = normalizePositiveInt(maxRefs, MAX_REFS)
   const refs = new Map()
   let brotliBytes = 0
   let offloaded = 0
@@ -47,6 +57,7 @@ export function createSessionBucket({ brCache = null } = {}) {
     refs,
     nextId: 0,
     lastSeen: Date.now(),
+    maxRefs: resolvedMaxRefs,
     brCache,
     // Counters incremented by graphDeduplicateTargets when brCache is attached.
     brStats() { return { brotliBytes, offloaded, hits } },
@@ -114,6 +125,8 @@ export function graphDeduplicateTargets(targets, bucket, { minBytes = MIN_BYTES 
     const hash = createHash('sha256').update(target.text).digest('hex').slice(0, 12)
     const existing = bucket.refs.get(hash)
     if (existing) {
+      bucket.refs.delete(hash)
+      bucket.refs.set(hash, existing)
       target.compressed = `<tamp-file-ref id="${existing.id}" sha="${hash}" bytes="${target.text.length}"/>`
       target.graphed = true
       if (brCache && existing.brHash) bucket._recordHit()
@@ -129,6 +142,11 @@ export function graphDeduplicateTargets(targets, bucket, { minBytes = MIN_BYTES 
         entry.brHash = stored.hash
         bucket._recordOffload(stored.brotliBytes)
       }
+    }
+    const cap = normalizePositiveInt(bucket.maxRefs, MAX_REFS)
+    while (bucket.refs.size >= cap) {
+      const oldestHash = bucket.refs.keys().next().value
+      bucket.refs.delete(oldestHash)
     }
     bucket.refs.set(hash, entry)
   }

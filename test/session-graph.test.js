@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   conversationSeed,
+  createSessionBucket,
   createSessionStore,
   deriveSessionKey,
   graphDeduplicateTargets,
@@ -175,6 +176,55 @@ describe('createSessionStore', () => {
     assert.equal(store._store.has('b'), true)
     assert.equal(store._store.has('c'), true)
   })
+
+  it('evicts truly least-recently-used session when older session is refreshed', () => {
+    const store = createSessionStore({ maxSessions: 2 })
+    store.getBucket('a')
+    store.getBucket('b')
+    store.getBucket('a') // refresh 'a' recency; 'b' is now LRU
+    store.getBucket('c') // triggers eviction of 'b'
+    assert.equal(store._store.size, 2)
+    assert.equal(store._store.has('b'), false)
+    assert.equal(store._store.has('a'), true)
+    assert.equal(store._store.has('c'), true)
+  })
+
+  it('passes maxRefs through to created buckets and defaults to 2000', () => {
+    const defaultStore = createSessionStore()
+    assert.equal(defaultStore.getBucket('default').maxRefs, 2000)
+
+    const boundedStore = createSessionStore({ maxRefs: 2 })
+    const bucket = boundedStore.getBucket('bounded')
+    assert.equal(bucket.maxRefs, 2)
+
+    graphDeduplicateTargets([{ text: big('p1', 1024), index: 0 }], bucket)
+    graphDeduplicateTargets([{ text: big('p2', 1024), index: 0 }], bucket)
+    graphDeduplicateTargets([{ text: big('p3', 1024), index: 0 }], bucket)
+    assert.equal(bucket.refs.size, 2)
+  })
+
+  it('falls back to default maxSessions (50) and maxRefs (2000) for invalid values', () => {
+    const invalidValues = [0, -1, 1.5, NaN, 'bad', null]
+    for (const bad of invalidValues) {
+      const store = createSessionStore({ maxSessions: bad, maxRefs: bad })
+      for (let i = 0; i < 50; i++) {
+        store.getBucket(`s-${i}`)
+      }
+      assert.equal(store._store.size, 50)
+      assert.equal(store._store.has('s-0'), true)
+      assert.equal(store.getBucket('s-0').maxRefs, 2000)
+
+      // 's-0' was just touched above, so 's-1' is now LRU when inserting the 51st session
+      store.getBucket('s-50')
+      assert.equal(store._store.size, 50)
+      assert.equal(store._store.has('s-1'), false)
+      assert.equal(store._store.has('s-0'), true)
+      assert.equal(store._store.has('s-50'), true)
+
+      const directBucket = createSessionBucket({ maxRefs: bad })
+      assert.equal(directBucket.maxRefs, 2000)
+    }
+  })
 })
 
 describe('graphDeduplicateTargets', () => {
@@ -260,5 +310,56 @@ describe('graphDeduplicateTargets', () => {
 
     assert.match(repeatFirst[0].compressed, /id="1"/)
     assert.match(repeatSecond[0].compressed, /id="2"/)
+  })
+
+  it('evicts least-recently-used ref when maxRefs is exceeded and preserves monotonic ids', () => {
+    const bucket = createSessionBucket({ maxRefs: 2 })
+    const p1 = big('1', 1024)
+    const p2 = big('2', 1024)
+    const p3 = big('3', 1024)
+
+    graphDeduplicateTargets([{ text: p1, index: 0 }], bucket)
+    graphDeduplicateTargets([{ text: p2, index: 0 }], bucket)
+
+    // Re-read p1: dedup hit with id="1", refreshes p1 recency over p2
+    const hit1 = [{ text: p1, index: 0 }]
+    graphDeduplicateTargets(hit1, bucket)
+    assert.equal(hit1[0].graphed, true)
+    assert.match(hit1[0].compressed, /id="1"/)
+
+    // Insert p3: evicts p2, keeping p1 and p3
+    const ins3 = [{ text: p3, index: 0 }]
+    graphDeduplicateTargets(ins3, bucket)
+    assert.equal(ins3[0].graphed, undefined)
+    assert.equal(bucket.refs.size, 2)
+
+    // p1 survives and still dedups with id="1"
+    const hit1Again = [{ text: p1, index: 0 }]
+    graphDeduplicateTargets(hit1Again, bucket)
+    assert.equal(hit1Again[0].graphed, true)
+    assert.match(hit1Again[0].compressed, /id="1"/)
+
+    // Re-reading evicted p2 does not dedup on re-insert and gets monotonic id="4"
+    const reinsert2 = [{ text: p2, index: 0 }]
+    graphDeduplicateTargets(reinsert2, bucket)
+    assert.equal(reinsert2[0].graphed, undefined)
+    assert.equal(reinsert2[0].compressed, undefined)
+    assert.equal(bucket.refs.size, 2)
+
+    const hit2New = [{ text: p2, index: 0 }]
+    graphDeduplicateTargets(hit2New, bucket)
+    assert.equal(hit2New[0].graphed, true)
+    assert.match(hit2New[0].compressed, /id="4"/)
+  })
+
+  it('falls back to default maxRefs on plain bucket objects without maxRefs', () => {
+    const plainBucket = { refs: new Map(), nextId: 0 }
+    const content = big('plain', 1024)
+
+    graphDeduplicateTargets([{ text: content, index: 0 }], plainBucket)
+    const repeat = [{ text: content, index: 0 }]
+    graphDeduplicateTargets(repeat, plainBucket)
+    assert.equal(repeat[0].graphed, true)
+    assert.match(repeat[0].compressed, /id="1"/)
   })
 })

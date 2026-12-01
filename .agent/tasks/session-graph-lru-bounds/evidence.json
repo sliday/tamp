@@ -1,0 +1,74 @@
+{
+  "task_id": "session-graph-lru-bounds",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "True LRU session eviction in createSessionStore with positive safe integer validation (fallback 50), Map recency refresh on getBucket hit, while-loop LRU eviction, and maxRefs passthrough.",
+      "status": "PASS",
+      "proof": [
+        "session-graph.js: normalizePositiveInt (L8-10), createSessionStore (L12-44) refreshes store via delete+set on hit, evicts LRU with while (store.size >= resolvedMaxSessions), and passes maxRefs: resolvedMaxRefs to createSessionBucket.",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Bounded LRU refs cap (MAX_REFS = 2000) in createSessionBucket (exposed as bucket.maxRefs) and graphDeduplicateTargets with recency refresh on hit, plain-bucket fallback, LRU eviction prior to insert, and strictly monotonic bucket.nextId.",
+      "status": "PASS",
+      "proof": [
+        "session-graph.js: MAX_REFS = 2000 (L5), createSessionBucket exposes validated maxRefs (L49-67), graphDeduplicateTargets refreshes LRU on hit (L128-129), evicts LRU via while (bucket.refs.size >= cap) with normalizePositiveInt(bucket.maxRefs, MAX_REFS) (L146-151), keeping bucket.nextId strictly monotonic (L135).",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Backward compatibility for conversationSeed, deriveSessionKey, prune, brCache counters, marker format, and all 23 pre-existing tests untouched and passing.",
+      "status": "PASS",
+      "proof": [
+        "All 23 pre-existing tests in test/session-graph.test.js remain unmodified and pass; conversationSeed, deriveSessionKey, brCache offload/hit counters, and <tamp-file-ref .../> format are unchanged.",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Deterministic unit tests in test/session-graph.test.js covering true LRU session eviction, bounded bucket.refs LRU eviction with monotonic IDs, maxRefs passthrough, plain-bucket fallback, and invalid maxSessions/maxRefs fallbacks.",
+      "status": "PASS",
+      "proof": [
+        "test/session-graph.test.js adds 5 deterministic tests (28/28 pass across 4 suites).",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Strict scope (session-graph.js and test/session-graph.test.js only, plain ESM, zero new deps) and passing node --test test/session-graph.test.js, npm test, and node smoke.js.",
+      "status": "PASS",
+      "proof": [
+        "git diff confirms only session-graph.js and test/session-graph.test.js modified among production/test files; package.json untouched.",
+        "node --test test/session-graph.test.js (28/28), npm test (1077/1077 + retrieval-eval PASS), and node smoke.js (6/6) all exit 0.",
+        ".agent/tasks/session-graph-lru-bounds/raw/build.txt",
+        ".agent/tasks/session-graph-lru-bounds/raw/lint.txt",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-unit.txt",
+        ".agent/tasks/session-graph-lru-bounds/raw/test-integration.txt"
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "session-graph.js",
+    "test/session-graph.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check session-graph.js test/session-graph.test.js",
+    "node --test test/session-graph.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --name-only",
+    "git diff --stat -- session-graph.js test/session-graph.test.js"
+  ],
+  "known_gaps": []
+}
