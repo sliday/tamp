@@ -1,0 +1,63 @@
+{
+  "task_id": "disclosure-tool-use-rehydration",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified providers.js lines 122 and 133-193: DISCLOSURE_MAX_DEPTH = 64 and scanToolUseInputForRefs recursively walk Object.keys and array indices 0..length-1 with a per-traversal visited Set and bounded depth, scanning only string leaves without JSON.stringify while preserving ['messages', mi, 'content', bi, 'input'] paths and string tool_use.input, text block, and string msg.content scanning. Confirmed by node --test test/disclosure.test.js (25/25 pass)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified providers.js lines 158-193: findAnthropicReferences skips tool_result blocks (both string and array sub-blocks) so forged markers emit zero refs and applyAnthropicRehydration never touches tool_result blocks. Confirmed by both string and array tool_result forged-marker tests in node --test test/disclosure.test.js (25/25 pass)."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified providers.js lines 207-302 and git grep: JSON.stringify/JSON.parse completely removed from findAnthropicReferences and applyAnthropicRehydration; rehydrateToolUseInput walks own enumerable keys and array indices with visited Set and depth 64; rehydrateString uses literal split/join replacement preserving newlines, quotes, backslashes, JSON, and $&/$$ sequences while keeping tool_use.input as an intact object/array and preserving keys, primitives, and string targets. Confirmed by node --test test/disclosure.test.js and npm test (1025/1025 pass)."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified providers.js lines 207-234 (rehydrateString): checks '<tamp-ref:v1:' + ref.hash + ' expanded -' against the incoming leaf string `current` before split/join, allowing repeated markers in the same leaf and sibling leaves sharing a hash to expand in one pass while skipping already-expanded leaves and repeat passes with 0 replacements. Confirmed by unit and integration tests in node --test test/disclosure.test.js."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified providers.js lines 276-302 and 329-331 (applyAnthropicRehydration returns exact integer totalReplaced) and lib/disclosure.js lines 118-122 (rehydrateReferences uses applied when typeof applied === 'number', including 0, and preserves cache-hit fallback when undefined/non-number or absent). Confirmed by custom provider compatibility, idempotency, and two-turn compressRequest tests in node --test test/disclosure.test.js."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Verified git diff test/disclosure.test.js: all pre-existing tests (lines 1-334) are unmodified and passing, and 10 new deterministic tests (lines 336-703) cover all 9 required unit and two-turn compressRequest integration scenarios plus array tool_result forged-marker coverage. Confirmed by node --test test/disclosure.test.js (25/25 pass, 10 suites)."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Verified git branch (fix/disclosure-tool-use-rehydration) and git diff --name-only: only providers.js, lib/disclosure.js, and test/disclosure.test.js are modified among production/test files with plain Node ESM JS and zero new dependencies. Re-executed node --check (exit 0), node --test test/disclosure.test.js (exit 0, 25/25), npm test (exit 0, 1025/1025 + bench/retrieval-eval.js PASS), and node smoke.js (exit 0, 6/6 checks)."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/disclosure-tool-use-rehydration/raw; git branch --show-current; git status --short; git diff --name-only",
+    "git diff providers.js lib/disclosure.js test/disclosure.test.js",
+    "grep -n -C 8 \"rehydrateReferences\" compress.js; git grep -n \"JSON.stringify\\|JSON.parse\" providers.js",
+    "node --check providers.js lib/disclosure.js test/disclosure.test.js",
+    "node --test test/disclosure.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/disclosure-tool-use-rehydration/spec.md",
+    ".agent/tasks/disclosure-tool-use-rehydration/evidence.md",
+    ".agent/tasks/disclosure-tool-use-rehydration/evidence.json",
+    ".agent/tasks/disclosure-tool-use-rehydration/raw/build.txt",
+    ".agent/tasks/disclosure-tool-use-rehydration/raw/lint.txt",
+    ".agent/tasks/disclosure-tool-use-rehydration/raw/test-unit.txt",
+    ".agent/tasks/disclosure-tool-use-rehydration/raw/test-integration.txt",
+    "providers.js",
+    "lib/disclosure.js",
+    "test/disclosure.test.js",
+    "compress.js"
+  ]
+}

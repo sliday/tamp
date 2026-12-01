@@ -1,7 +1,7 @@
 # Tamp Feature Atlas
 
 Comprehensive map of all states, modes, entrypoints, stages, and surfaces in `@sliday/tamp` (`v0.9.1`).
-Last updated: 2026-12-01 (Cycle 10).
+Last updated: 2026-12-01 (Cycle 11).
 
 ---
 
@@ -76,7 +76,7 @@ Last updated: 2026-12-01 (Cycle 10).
 ## 5. Compression Pipeline, Levels & Presets (`compress.js`, `metadata.js`, `lib/`)
 
 ### Pre-Stages (Always-On / Guardrails)
-- **Phase 5 Rehydration (`lib/disclosure.js`)**: Expands model-quoted `<tamp-ref:v1:HASH:BYTES>` markers from `br-cache` (never scans untrusted `tool_result` bodies).
+- **Phase 5 Rehydration (`lib/disclosure.js`, `providers.js`)**: Expands model-quoted `<tamp-ref:v1:HASH:BYTES>` markers from `br-cache` across Anthropic text blocks and recursive `tool_use.input` object/array string leaves (cycle/depth-guarded, per-string idempotent, accurate applied counts; never scans untrusted `tool_result` bodies).
 - **Caveman Output Hint (`lib/rules-generator.js`)**: Appends task-type-aware (`safe` / `dangerous` / `complex`) + per-agent (`codex`, etc.) rules to the latest user message when `TAMP_OUTPUT_MODE != off`.
 - **Protected Tool Exemption**: `AskUserQuestion` marked `skip: 'user-decision'` across all attributed providers.
 - **Replay Memo & History Stabilization (`lib/replay-memo.js`)**: Keys on `provider + conversationScope + path + toolId + sha256(raw)`. Replays older compressed turns byte-identically (validating referent hashes and `pxModels` allowlist); on miss, applies deterministic redaction only.

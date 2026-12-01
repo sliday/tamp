@@ -1,0 +1,8 @@
+# Build / Syntax Check — disclosure-tool-use-rehydration
+# Node.js plain ESM project (no compile/transpile step)
+
+$ node --version
+v22.17.0
+
+$ node --check providers.js lib/disclosure.js test/disclosure.test.js
+(exit code 0, no output)
