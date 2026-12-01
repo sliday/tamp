@@ -1,0 +1,102 @@
+{
+  "task_id": "code-chunks-multiline-template",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Exact detectBraceBlocks state fix: hoist let quote = null outside per-line loop, keep escaped per line, keep single/double quote EOL reset, and reject quote !== null at EOF.",
+      "status": "PASS",
+      "proof": [
+        "lib/code-chunks.js:93 hoists let quote = null outside the for loop; L99 keeps let escaped = false per line; L135 resets '\"' and \"'\" at EOL; L137 checks open.length > 0 || inBlockComment || quote !== null.",
+        ".agent/tasks/code-chunks-multiline-template/raw/lint.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Multiline backtick template literal with unmatched braces balances cleanly and returns exact enclosing block.",
+      "status": "PASS",
+      "proof": [
+        "test/code-chunks.test.js: ignores unmatched braces inside multiline backtick templates passes.",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Multiline backtick template literal with /*, //, and quotes does not corrupt scanner state across multi-block JS and Go inputs.",
+      "status": "PASS",
+      "proof": [
+        "test/code-chunks.test.js: ignores comments and quotes inside multiline backtick templates across multiple blocks (JS and Go) passes.",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "Escaped backtick inside multiline template does not prematurely close string state.",
+      "status": "PASS",
+      "proof": [
+        "test/code-chunks.test.js: keeps backtick string state through escaped backticks and resets escape at EOL passes.",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "Unclosed backtick template literal at EOF returns null.",
+      "status": "PASS",
+      "proof": [
+        "lib/code-chunks.js:137 checks quote !== null; test/code-chunks.test.js: returns null when a backtick template literal is unclosed at EOF passes.",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Single/double quotes reset at EOL and 100% of existing code-chunks and retrieval-eval behavior is preserved.",
+      "status": "PASS",
+      "proof": [
+        "test/code-chunks.test.js: resets stray single and double quotes at EOL without swallowing subsequent blocks plus all 14 pre-existing tests pass; bench/retrieval-eval.js PASS (MEAN NDCG@10 0.931, Recall 100.0%).",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Edits strictly scoped to lib/code-chunks.js and test/code-chunks.test.js, plain ESM, zero new deps, minimal diff, pre-existing tests untouched.",
+      "status": "PASS",
+      "proof": [
+        "git diff --stat shows lib/code-chunks.js (+2/-2) and test/code-chunks.test.js (+109/-0); package.json untouched.",
+        ".agent/tasks/code-chunks-multiline-template/raw/lint.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC8",
+      "text": "node --test test/code-chunks.test.js, npm test, and node smoke.js all exit 0.",
+      "status": "PASS",
+      "proof": [
+        "node --test test/code-chunks.test.js (19/19), npm test (1094/1094 + retrieval-eval PASS), and node smoke.js (6/6) all exit 0.",
+        ".agent/tasks/code-chunks-multiline-template/raw/build.txt",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt",
+        ".agent/tasks/code-chunks-multiline-template/raw/test-integration.txt"
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "lib/code-chunks.js",
+    "test/code-chunks.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check lib/code-chunks.js test/code-chunks.test.js",
+    "node --test test/code-chunks.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --name-only",
+    "git diff --stat -- lib/code-chunks.js test/code-chunks.test.js"
+  ],
+  "known_gaps": []
+}

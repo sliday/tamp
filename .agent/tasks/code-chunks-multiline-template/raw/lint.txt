@@ -1,0 +1,23 @@
+$ git branch --show-current
+fix/code-chunks-multiline-template
+
+$ git status --short
+ M .agent/todo-design-list.md
+ M lib/code-chunks.js
+ M test/code-chunks.test.js
+?? .agent/tasks/code-chunks-multiline-template/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+lib/code-chunks.js
+test/code-chunks.test.js
+
+$ git diff --stat -- lib/code-chunks.js test/code-chunks.test.js
+ lib/code-chunks.js       |   4 +-
+ test/code-chunks.test.js | 109 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 111 insertions(+), 2 deletions(-)
+
+Scope & dependency checks:
+- Production/test edits strictly scoped to lib/code-chunks.js and test/code-chunks.test.js
+- Plain Node.js ESM JavaScript only; zero new external dependencies (package.json untouched)
+- All 14 pre-existing tests in test/code-chunks.test.js remain unmodified

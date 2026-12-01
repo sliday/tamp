@@ -1,0 +1,7 @@
+$ node --version
+v22.17.0
+
+$ node --check lib/code-chunks.js test/code-chunks.test.js
+(exit 0, no syntax errors)
+
+Plain Node.js ESM JavaScript — no build/transpile step required.

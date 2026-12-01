@@ -1,0 +1,68 @@
+{
+  "task_id": "code-chunks-multiline-template",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Inspected lib/code-chunks.js (lines 89-139) and git diff: let quote = null is hoisted to line 93 outside the per-line for loop, let escaped = false remains reset per line at line 99, single/double quote EOL reset remains at line 135, and EOF check at line 137 is updated to if (open.length > 0 || inBlockComment || quote !== null) return null. Syntax check exited 0."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Inspected test/code-chunks.test.js (lines 108-120): 'ignores unmatched braces inside multiline backtick templates' verifies detectBlocks returns exact enclosing block [{ headerLine: 0, startLine: 1, endLine: 5, closeLine: 6 }] with no spurious blocks or null. Executed node --test test/code-chunks.test.js: PASS."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Inspected test/code-chunks.test.js (lines 122-160): 'ignores comments and quotes inside multiline backtick templates across multiple blocks (JS and Go)' exercises unclosed /*, //, single/double quotes, and braces inside multiline backticks across multi-block x.js and x.go fixtures and asserts exact detection of both blocks. Executed node --test test/code-chunks.test.js: PASS."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Inspected test/code-chunks.test.js (lines 162-187): 'keeps backtick string state through escaped backticks and resets escape at EOL' verifies escaped backticks followed by braces and /* stay in string state and trailing backslash resets escaped at EOL. Executed node --test test/code-chunks.test.js: PASS."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Inspected lib/code-chunks.js line 137 (quote !== null EOF check) and test/code-chunks.test.js (lines 189-198): 'returns null when a backtick template literal is unclosed at EOF' verifies balanced outer braces with an unclosed multiline backtick return null. Executed node --test test/code-chunks.test.js: PASS."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Inspected test/code-chunks.test.js (lines 200-215): 'resets stray single and double quotes at EOL without swallowing subsequent blocks' passes; all 14 pre-existing tests remain untouched and pass; npm test passes 1094/1094 tests and bench/retrieval-eval.js PASS (MEAN NDCG@10 0.441 -> 0.931, MEAN Recall 46.7% -> 100.0%, definition survival 100.0%)."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Verified via git branch --show-current (fix/code-chunks-multiline-template), git status --short, git diff --name-only, and git diff --stat: production/test edits are strictly scoped to lib/code-chunks.js (+2/-2) and test/code-chunks.test.js (+109/-0, 0 pre-existing lines altered), plain Node.js ESM, zero new dependencies."
+    },
+    {
+      "id": "AC8",
+      "status": "PASS",
+      "reason": "Re-ran all verification commands cleanly: node --check lib/code-chunks.js test/code-chunks.test.js (exit 0), node --test test/code-chunks.test.js (exit 0, 19/19 pass), npm test (exit 0, 1094/1094 pass + retrieval-eval PASS), and node smoke.js (exit 0, 6/6 checks passed)."
+    }
+  ],
+  "commands_run": [
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff --stat -- lib/code-chunks.js test/code-chunks.test.js",
+    "git diff lib/code-chunks.js test/code-chunks.test.js",
+    "node --check lib/code-chunks.js test/code-chunks.test.js",
+    "node --test test/code-chunks.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/code-chunks-multiline-template/spec.md",
+    ".agent/tasks/code-chunks-multiline-template/evidence.md",
+    ".agent/tasks/code-chunks-multiline-template/evidence.json",
+    ".agent/tasks/code-chunks-multiline-template/raw/build.txt",
+    ".agent/tasks/code-chunks-multiline-template/raw/lint.txt",
+    ".agent/tasks/code-chunks-multiline-template/raw/test-unit.txt",
+    ".agent/tasks/code-chunks-multiline-template/raw/test-integration.txt",
+    "lib/code-chunks.js",
+    "test/code-chunks.test.js"
+  ]
+}
