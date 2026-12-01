@@ -701,12 +701,17 @@ async function compressWithLLMLingua(text, config) {
       })
       if (!res.ok) return null
       const data = await res.json()
+      if (typeof data?.text !== 'string' || data.text.trim().length === 0 || data.text.length >= text.length) {
+        return null
+      }
       return { text: data.text, method: 'llmlingua', originalLen: text.length, compressedLen: data.text.length, originalTokens: countTokens(text), compressedTokens: countTokens(data.text) }
     } finally { clearTimeout(timeout) }
   } catch {
     return null
   }
 }
+
+const MAX_FM_STDOUT = 256 * 1024
 
 async function compressWithFoundationModels(text, config) {
   if (!config.foundationModelsPath) return null
@@ -747,23 +752,37 @@ async function compressWithFoundationModels(text, config) {
     ]
 
     const proc = spawn(config.foundationModelsPath, args, {
-      stdio: ['pipe', 'pipe', 'pipe']
-    })
-
-    let responseData = ''
-    proc.stdout.on('data', (chunk) => {
-      responseData += chunk.toString()
+      stdio: ['ignore', 'pipe', 'ignore']
     })
 
     const timeoutMs = config.foundationModelsTimeout || 10000
     const response = await new Promise((resolve, reject) => {
+      const chunks = []
+      let stdoutBytes = 0
+      let overflowed = false
+
       // Bound the subprocess: a hung apfel must not hang the request forever.
       const timer = setTimeout(() => {
         try { proc.kill('SIGKILL') } catch { /* already gone */ }
         reject(new Error(`apfel timed out after ${timeoutMs}ms`))
       }, timeoutMs)
+
+      proc.stdout.on('data', (chunk) => {
+        if (overflowed) return
+        stdoutBytes += chunk.length
+        if (stdoutBytes > MAX_FM_STDOUT) {
+          overflowed = true
+          clearTimeout(timer)
+          try { proc.kill('SIGKILL') } catch { /* already gone */ }
+          reject(new Error(`apfel stdout exceeded ${MAX_FM_STDOUT} bytes`))
+          return
+        }
+        chunks.push(chunk)
+      })
+
       proc.on('close', (code) => {
         clearTimeout(timer)
+        if (overflowed) return
         if (code === 5) {
           reject(new Error('FoundationModels not available (requires macOS 15+, Apple Silicon)'))
           return
@@ -773,7 +792,7 @@ async function compressWithFoundationModels(text, config) {
           return
         }
         try {
-          const data = JSON.parse(responseData)
+          const data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
           resolve(data)
         } catch (err) {
           reject(new Error(`Failed to parse apfel JSON output: ${err.message}`))
@@ -782,12 +801,15 @@ async function compressWithFoundationModels(text, config) {
 
       proc.on('error', (err) => {
         clearTimeout(timer)
+        if (overflowed) return
         reject(err)
       })
     })
 
-    const compressedText = response.content || response.compressedText
-    if (!compressedText || compressedText.length >= text.length * 0.9) return null
+    const compressedText = typeof response?.content === 'string'
+      ? response.content
+      : (typeof response?.compressedText === 'string' ? response.compressedText : '')
+    if (!compressedText.trim() || compressedText.length >= text.length * 0.9) return null
 
     return {
       text: compressedText,
@@ -809,13 +831,20 @@ function configFingerprint(config) {
   const tp = config?.stages?.includes('textpress')
     ? `${config.textpressOllamaUrl || ''}|${config.textpressOllamaModel || ''}|${config.textpressModel || ''}`
     : ''
-  const fm = config?.foundationModelsPath || ''
+  const fm = config?.foundationModelsPath
+    ? `${config.foundationModelsPath}|${config.foundationModelsSystemPrompt || ''}`
+    : ''
   return `${stages}\0${minSize}\0${ll}\0${tp}\0${fm}`
 }
 
 export async function compressBlock(text, config) {
   const key = `${configFingerprint(config)}\0${cacheKey(text)}`
-  if (cache.has(key)) return cache.get(key)
+  if (cache.has(key)) {
+    const hit = cache.get(key)
+    cache.delete(key)
+    cache.set(key, hit)
+    return hit
+  }
 
   const sync = compressText(text, config)
   let result

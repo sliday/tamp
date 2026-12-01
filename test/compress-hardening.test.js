@@ -222,3 +222,240 @@ describe('foundation-models argv length guard', () => {
     }
   })
 })
+
+describe('llmlingua sidecar output validation', () => {
+  it('rejects empty, whitespace, non-string, expanded, and equal-length outputs; accepts strictly shorter output', async () => {
+    const prose = 'The distributed build pipeline finished processing all queued artifacts cleanly without warnings or retries during the afternoon deployment window.'
+    let responseBody = { text: '' }
+    let hits = 0
+
+    const server = http.createServer((req, res) => {
+      hits += 1
+      res.writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' })
+      res.end(JSON.stringify(responseBody))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    const cfg = { minSize: 50, stages: ['llmlingua'], llmLinguaUrl: `http://127.0.0.1:${port}`, log: false }
+
+    try {
+      const invalidPayloads = [
+        { label: 'empty string', body: { text: '' } },
+        { label: 'whitespace-only', body: { text: '   \n' } },
+        { label: 'numeric text', body: { text: 12345 } },
+        { label: 'null text', body: { text: null } },
+        { label: 'expanded string', body: { text: 'a'.repeat(prose.length + 25) } },
+        { label: 'equal-length string', body: { text: 'a'.repeat(prose.length) } },
+      ]
+
+      for (const { label, body } of invalidPayloads) {
+        clearCache()
+        responseBody = body
+        const res = await compressBlock(prose, cfg)
+        assert.equal(res, null, `expected null for ${label}`)
+      }
+
+      clearCache()
+      const validShort = 'Build pipeline finished processing queued artifacts cleanly.'
+      responseBody = { text: validShort }
+      const accepted = await compressBlock(prose, cfg)
+      assert.ok(accepted, 'expected valid shorter output to be accepted')
+      assert.equal(accepted.method, 'llmlingua')
+      assert.equal(accepted.text, validShort)
+      assert.equal(accepted.originalLen, prose.length)
+      assert.equal(accepted.compressedLen, validShort.length)
+      assert.equal(accepted.originalTokens, safeCountTokens(prose))
+      assert.equal(accepted.compressedTokens, safeCountTokens(validShort))
+      assert.equal(hits, invalidPayloads.length + 1)
+    } finally {
+      server.closeAllConnections?.()
+      await new Promise(r => server.close(r))
+    }
+  })
+})
+
+describe('foundation-models subprocess and JSON guards', () => {
+  const prose = 'The distributed build pipeline finished processing all queued artifacts cleanly without warnings or retries during the afternoon deployment window.'
+
+  it('succeeds without deadlocking when subprocess writes >128 KiB to stderr', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tamp-fm-stderr-'))
+    const fakeApfel = join(dir, 'apfel-stderr.sh')
+    const shortOut = 'Build pipeline finished cleanly.'
+    writeFileSync(
+      fakeApfel,
+      `#!/bin/sh\nexec "${process.execPath}" -e 'const fs = require("node:fs"); fs.writeSync(2, Buffer.alloc(140 * 1024, 69)); process.stdout.write(JSON.stringify({ content: ${JSON.stringify(shortOut)} }));'\n`
+    )
+    chmodSync(fakeApfel, 0o755)
+    try {
+      clearCache()
+      const res = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: fakeApfel,
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      assert.ok(res, 'expected foundation-models to succeed despite >128 KiB stderr')
+      assert.equal(res.method, 'foundation-models')
+      assert.equal(res.text, shortOut)
+      assert.equal(res.originalLen, prose.length)
+      assert.equal(res.compressedLen, shortOut.length)
+      assert.equal(res.originalTokens, safeCountTokens(prose))
+      assert.equal(res.compressedTokens, safeCountTokens(shortOut))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('aborts quickly and returns null when subprocess stdout exceeds 256 KiB', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tamp-fm-stdout-'))
+    const fakeApfel = join(dir, 'apfel-stdout.sh')
+    writeFileSync(
+      fakeApfel,
+      `#!/bin/sh\nexec "${process.execPath}" -e 'const chunk = Buffer.alloc(16 * 1024, 65); for (let i = 0; i < 24; i++) { try { process.stdout.write(chunk); } catch { process.exit(0); } } setTimeout(() => {}, 5000);'\n`
+    )
+    chmodSync(fakeApfel, 0o755)
+    try {
+      clearCache()
+      const start = Date.now()
+      const res = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: fakeApfel,
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      const elapsed = Date.now() - start
+      assert.equal(res, null)
+      assert.ok(elapsed < 2500, `expected quick abort on stdout overflow, took ${elapsed}ms`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('returns null for non-string or whitespace-only JSON content fields', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tamp-fm-json-'))
+    const nonStringApfel = join(dir, 'apfel-num.sh')
+    const whitespaceApfel = join(dir, 'apfel-ws.sh')
+    writeFileSync(
+      nonStringApfel,
+      `#!/bin/sh\nexec "${process.execPath}" -e 'process.stdout.write(JSON.stringify({ content: 123 }));'\n`
+    )
+    writeFileSync(
+      whitespaceApfel,
+      `#!/bin/sh\nexec "${process.execPath}" -e 'process.stdout.write(JSON.stringify({ content: "   " }));'\n`
+    )
+    chmodSync(nonStringApfel, 0o755)
+    chmodSync(whitespaceApfel, 0o755)
+    try {
+      clearCache()
+      const numRes = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: nonStringApfel,
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      assert.equal(numRes, null)
+
+      clearCache()
+      const wsRes = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: whitespaceApfel,
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      assert.equal(wsRes, null)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('compressBlock foundation-models prompt isolation and LRU recency', () => {
+  it('isolates cached entries by foundationModelsSystemPrompt for the same input text', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tamp-fm-prompt-'))
+    const fakeApfel = join(dir, 'apfel-prompt.sh')
+    writeFileSync(
+      fakeApfel,
+      `#!/bin/sh\nexec "${process.execPath}" -e 'const idx = process.argv.indexOf("-s"); const prompt = idx >= 0 ? process.argv[idx + 1] : ""; process.stdout.write(JSON.stringify({ content: "Summary for " + prompt }));' -- "$@"\n`
+    )
+    chmodSync(fakeApfel, 0o755)
+    try {
+      clearCache()
+      const prose = 'The distributed build pipeline finished processing all queued artifacts cleanly without warnings or retries during the afternoon deployment window.'
+      const resAlpha = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: fakeApfel,
+        foundationModelsSystemPrompt: 'alpha',
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      assert.equal(resAlpha?.method, 'foundation-models')
+      assert.equal(resAlpha?.text, 'Summary for alpha')
+
+      const resBeta = await compressBlock(prose, {
+        minSize: 50,
+        stages: ['foundation-models'],
+        foundationModelsPath: fakeApfel,
+        foundationModelsSystemPrompt: 'beta',
+        foundationModelsTimeout: 5000,
+        log: false,
+      })
+      assert.equal(resBeta?.method, 'foundation-models')
+      assert.equal(resBeta?.text, 'Summary for beta')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('refreshes Map LRU recency on cache hit so refreshed entries survive capacity eviction', async () => {
+    let hits = 0
+    const server = http.createServer((req, res) => {
+      hits += 1
+      res.writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' })
+      res.end(JSON.stringify({ text: 'Short cached summary.' }))
+    })
+    await new Promise(r => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+
+    try {
+      clearCache()
+      const prose0 = 'The distributed build pipeline finished processing all queued artifacts cleanly without warnings or retries during the afternoon deployment window.'
+      const llCfg = { minSize: 50, stages: ['llmlingua'], llmLinguaUrl: `http://127.0.0.1:${port}`, log: false }
+      const minifyCfg = { minSize: 50, stages: ['minify'], log: false }
+
+      // Entry #0 primed via llmlingua (hits = 1)
+      const first = await compressBlock(prose0, llCfg)
+      assert.equal(first?.method, 'llmlingua')
+      assert.equal(hits, 1)
+
+      // Fill entries #1..#499 via fast sync minify to reach MAX_CACHE = 500
+      for (let i = 1; i <= 499; i++) {
+        const payload = JSON.stringify({ id: i, label: 'cache filler payload entry', status: 'ok' }, null, 2)
+        const filled = await compressBlock(payload, minifyCfg)
+        assert.equal(filled?.method, 'minify')
+      }
+
+      // Re-access entry #0: cache hit refreshes its recency to the tail
+      const refreshed = await compressBlock(prose0, llCfg)
+      assert.equal(refreshed?.text, 'Short cached summary.')
+      assert.equal(hits, 1)
+
+      // Insert entry #500: evicts entry #1 (oldest), keeping refreshed entry #0
+      const payload500 = JSON.stringify({ id: 500, label: 'cache filler payload entry', status: 'ok' }, null, 2)
+      const overflowEntry = await compressBlock(payload500, minifyCfg)
+      assert.equal(overflowEntry?.method, 'minify')
+
+      // Re-access entry #0 again: must still be cached (hits remains 1)
+      const afterEviction = await compressBlock(prose0, llCfg)
+      assert.equal(afterEviction?.text, 'Short cached summary.')
+      assert.equal(hits, 1, 'refreshed entry must not be evicted before older unused entries')
+    } finally {
+      server.closeAllConnections?.()
+      await new Promise(r => server.close(r))
+    }
+  })
+})

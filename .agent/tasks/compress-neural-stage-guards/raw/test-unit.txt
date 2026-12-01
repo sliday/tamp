@@ -1,0 +1,63 @@
+$ node --test test/compress-hardening.test.js
+Command exited with code 0.
+
+▶ safe tokenizer (lib/tokens.js)
+  ✔ handles 512KB space-padded adversarial payload fast with no WASM crash (178.681417ms)
+✔ safe tokenizer (lib/tokens.js) (179.031583ms)
+▶ compressBlock cache isolation across stage configs
+  ✔ does not collide when stages or minSize differ for the same input (71.391292ms)
+✔ compressBlock cache isolation across stage configs (71.464541ms)
+▶ verbatim-critical guard covers all neural/LLM stages
+  ✔ does not fall through to textpress or foundation-models when llmlingua skips verbatim-critical text (3.543375ms)
+✔ verbatim-critical guard covers all neural/LLM stages (3.619125ms)
+▶ SSRF loopback URL validation
+  ✔ allows localhost, 127.x.y.z, and IPv6 [::1]; blocks lookalike domains and non-http schemes (0.147416ms)
+✔ SSRF loopback URL validation (0.1915ms)
+▶ strip-comments hardening
+  ✔ preserves JS private fields, C/Rust directives, CSS hex colors, and handles escaped backslashes (35.408333ms)
+✔ strip-comments hardening (35.487792ms)
+▶ bm25-trim precomputed token reuse
+  ✔ reuses bm25OriginalTokens and bm25TrimmedTokens in compressRequest stats (220.405125ms)
+✔ bm25-trim precomputed token reuse (220.4675ms)
+▶ foundation-models argv length guard
+  ✔ returns null cleanly without spawning when input exceeds 64KB (1.079958ms)
+✔ foundation-models argv length guard (1.115708ms)
+▶ llmlingua sidecar output validation
+  ✔ rejects empty, whitespace, non-string, expanded, and equal-length outputs; accepts strictly shorter output (91.594458ms)
+✔ llmlingua sidecar output validation (91.68375ms)
+▶ foundation-models subprocess and JSON guards
+  ✔ succeeds without deadlocking when subprocess writes >128 KiB to stderr (537.6195ms)
+  ✔ aborts quickly and returns null when subprocess stdout exceeds 256 KiB (339.407625ms)
+  ✔ returns null for non-string or whitespace-only JSON content fields (677.762958ms)
+✔ foundation-models subprocess and JSON guards (1554.998666ms)
+▶ compressBlock foundation-models prompt isolation and LRU recency
+  ✔ isolates cached entries by foundationModelsSystemPrompt for the same input text (445.703083ms)
+  ✔ refreshes Map LRU recency on cache hit so refreshed entries survive capacity eviction (17583.808959ms)
+✔ compressBlock foundation-models prompt isolation and LRU recency (18029.699667ms)
+ℹ tests 13
+ℹ suites 10
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20278.482667
+
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+Command exited with code 0.
+
+ℹ tests 1089
+ℹ suites 247
+ℹ pass 1089
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20428.893625
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

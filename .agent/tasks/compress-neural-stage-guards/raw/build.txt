@@ -1,0 +1,7 @@
+$ node -v
+v22.17.0
+
+$ node --check compress.js test/compress-hardening.test.js
+(exit code 0, no output)
+
+Note: Plain Node.js ESM JavaScript repository — no compile/transpile step required.
