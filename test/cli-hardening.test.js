@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync, unlinkSync, mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, unlinkSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,9 +12,12 @@ import {
   formatStatusLines,
   parsePresetArgv,
   parseCliFlags,
+  resolveConfigPath,
+  writeConfigField,
 } from '../bin/tamp.js'
 import { createProxy } from '../index.js'
-import { COMPRESSION_PRESETS, COMPRESSION_LEVELS } from '../metadata.js'
+import { COMPRESSION_PRESETS, COMPRESSION_LEVELS, LEVEL_ALIASES } from '../metadata.js'
+import { CONFIG_PATH } from '../config.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -391,5 +394,176 @@ describe('sidecar/server.py hardening', () => {
     assert.doesNotMatch(py, /async def compress\(/)
     assert.match(py, /\ndef compress\(payload: CompressRequest\):/)
     assert.match(py, /if compressor is None:[\s\S]*HTTPException\(status_code=503/)
+  })
+})
+
+describe('bin/tamp.js --level validation and TAMP_CONFIG handling', () => {
+  const cliPath = join(ROOT, 'bin', 'tamp.js')
+  const tempDirs = []
+
+  function makeTempDir() {
+    const dir = mkdtempSync(join(tmpdir(), 'tamp-cli-cfg-'))
+    tempDirs.push(dir)
+    return dir
+  }
+
+  afterEach(() => {
+    while (tempDirs.length) {
+      try { rmSync(tempDirs.pop(), { recursive: true, force: true }) } catch {}
+    }
+  })
+
+  it('parseCliFlags accepts 1..9 and all LEVEL_ALIASES keys', () => {
+    for (let n = 1; n <= 9; n++) {
+      assert.deepEqual(parseCliFlags(['--level', String(n)]), { level: n, preset: null, error: null })
+      assert.deepEqual(parseCliFlags([`--level=${n}`]), { level: n, preset: null, error: null })
+    }
+    for (const alias of Object.keys(LEVEL_ALIASES)) {
+      assert.deepEqual(parseCliFlags(['--level', alias]), { level: alias, preset: null, error: null })
+      assert.deepEqual(parseCliFlags([`--level=${alias}`]), { level: alias, preset: null, error: null })
+    }
+  })
+
+  it('parseCliFlags rejects bare, empty, out-of-range, unknown, and prototype-chain --level values', () => {
+    for (const argv of [
+      ['--level'],
+      ['-y', '--level'],
+      ['--level='],
+    ]) {
+      const res = parseCliFlags(argv)
+      assert.equal(res.level, null, `expected null level for ${JSON.stringify(argv)}`)
+      assert.equal(res.preset, null, `expected null preset for ${JSON.stringify(argv)}`)
+      assert.ok(typeof res.error === 'string' && res.error.length > 0)
+      assert.match(res.error, /--level/)
+      assert.match(res.error, /requires a value/)
+    }
+
+    for (const argv of [
+      ['--level', '0'],
+      ['--level', '10'],
+      ['--level=0'],
+      ['--level=10'],
+      ['--level', 'bogus'],
+      ['--level', '-y'],
+      ['--level', 'toString'],
+      ['--level=constructor'],
+      ['--level', '__proto__'],
+    ]) {
+      const res = parseCliFlags(argv)
+      assert.equal(res.level, null, `expected null level for ${JSON.stringify(argv)}`)
+      assert.equal(res.preset, null, `expected null preset for ${JSON.stringify(argv)}`)
+      assert.ok(typeof res.error === 'string' && res.error.length > 0)
+      assert.match(res.error, /--level/)
+    }
+  })
+
+  it('subprocess: bare and empty --level exit 2 with error on stderr', () => {
+    for (const args of [['--level'], ['-y', '--level'], ['--level=']]) {
+      const r = spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf8' })
+      assert.equal(r.status, 2, `expected exit 2 for ${JSON.stringify(args)}, got ${r.status}`)
+      assert.match(r.stderr, /--level/)
+      assert.match(r.stderr, /requires a value/)
+    }
+  })
+
+  it('resolveConfigPath honors TAMP_CONFIG, trims whitespace, and falls back to CONFIG_PATH', () => {
+    assert.equal(resolveConfigPath({ TAMP_CONFIG: '/tmp/custom-tamp.cfg' }), '/tmp/custom-tamp.cfg')
+    assert.equal(resolveConfigPath({ TAMP_CONFIG: '  /tmp/padded-tamp.cfg\t ' }), '/tmp/padded-tamp.cfg')
+    assert.equal(resolveConfigPath({ TAMP_CONFIG: '' }), CONFIG_PATH)
+    assert.equal(resolveConfigPath({ TAMP_CONFIG: '   \t  ' }), CONFIG_PATH)
+    assert.equal(resolveConfigPath({ TAMP_CONFIG: 123 }), CONFIG_PATH)
+    assert.equal(resolveConfigPath({}), CONFIG_PATH)
+    assert.equal(resolveConfigPath(null), CONFIG_PATH)
+  })
+
+  it('writeConfigField creates, uncomments, updates in place, appends, preserves lines, and escapes regex chars', () => {
+    const dir = makeTempDir()
+    const nestedDir = join(dir, 'nested')
+    const cfgPath = join(nestedDir, 'custom.cfg')
+
+    // 1. Seed from CONFIG_TEMPLATE and uncomment `# level=5`
+    writeConfigField('level', 7, cfgPath)
+    assert.equal(existsSync(cfgPath), true)
+    if (process.platform !== 'win32') {
+      assert.equal(statSync(nestedDir).mode & 0o777, 0o700)
+      assert.equal(statSync(cfgPath).mode & 0o777, 0o600)
+    }
+    const afterCreate = readFileSync(cfgPath, 'utf8')
+    assert.match(afterCreate, /^level=7$/m)
+    assert.doesNotMatch(afterCreate, /^# level=5$/m)
+    assert.match(afterCreate, /# TAMP_COMPRESSION_PRESET=balanced/)
+
+    // 2. Update active `level=7` in place without duplicating or clobbering unrelated lines
+    const sentinel = '# keep-this-comment-verbatim\nfooXbarbaz=original'
+    writeFileSync(cfgPath, `${afterCreate}\n${sentinel}\n`)
+    writeConfigField('level', 3, cfgPath)
+    const afterUpdate = readFileSync(cfgPath, 'utf8')
+    assert.equal(afterUpdate.match(/^level=/gm)?.length, 1)
+    assert.match(afterUpdate, /^level=3$/m)
+    assert.ok(afterUpdate.includes('# keep-this-comment-verbatim'))
+    assert.ok(afterUpdate.includes('fooXbarbaz=original'))
+
+    // 3. Append a new key without clobbering existing content
+    writeConfigField('TAMP_CUSTOM_FLAG', 'enabled', cfgPath)
+    const afterAppend = readFileSync(cfgPath, 'utf8')
+    assert.match(afterAppend, /^TAMP_CUSTOM_FLAG=enabled$/m)
+    assert.match(afterAppend, /^level=3$/m)
+    assert.ok(afterAppend.includes('# keep-this-comment-verbatim'))
+
+    // 4. Regex-special field name does not match `fooXbarbaz=original`
+    writeConfigField('foo.bar+baz', 'escaped-val', cfgPath)
+    const afterRegex = readFileSync(cfgPath, 'utf8')
+    assert.match(afterRegex, /^fooXbarbaz=original$/m)
+    assert.match(afterRegex, /^foo\.bar\+baz=escaped-val$/m)
+
+    // 5. Updating regex-special field replaces it in place
+    writeConfigField('foo.bar+baz', 'updated-val', cfgPath)
+    const afterRegexUpdate = readFileSync(cfgPath, 'utf8')
+    assert.match(afterRegexUpdate, /^fooXbarbaz=original$/m)
+    assert.match(afterRegexUpdate, /^foo\.bar\+baz=updated-val$/m)
+    assert.doesNotMatch(afterRegexUpdate, /^foo\.bar\+baz=escaped-val$/m)
+  })
+
+  it('subprocess: tamp init, settings --help, non-TTY settings, and help honor TAMP_CONFIG', () => {
+    const dir = makeTempDir()
+    const fakeHome = join(dir, 'home')
+    const customDir = join(dir, 'custom-dir')
+    const customCfg = join(customDir, 'custom.cfg')
+    const env = { ...process.env, HOME: fakeHome, TAMP_CONFIG: customCfg }
+
+    // 1. tamp init creates customCfg with 0o600/0o700 and never touches default ~/.config/tamp/config
+    const init1 = spawnSync(process.execPath, [cliPath, 'init'], { encoding: 'utf8', env })
+    assert.equal(init1.status, 0, `tamp init failed: ${init1.stderr}`)
+    assert.ok(init1.stdout.includes(`Created config file: ${customCfg}`))
+    assert.equal(existsSync(customCfg), true)
+    assert.equal(existsSync(join(fakeHome, '.config', 'tamp', 'config')), false)
+    if (process.platform !== 'win32') {
+      assert.equal(statSync(customDir).mode & 0o777, 0o700)
+      assert.equal(statSync(customCfg).mode & 0o777, 0o600)
+    }
+
+    // 2. Re-running tamp init reports existing file without overwriting custom edits
+    const editedContent = `${readFileSync(customCfg, 'utf8')}\n# custom-edit-marker\n`
+    writeFileSync(customCfg, editedContent)
+    const init2 = spawnSync(process.execPath, [cliPath, 'init'], { encoding: 'utf8', env })
+    assert.equal(init2.status, 0, `second tamp init failed: ${init2.stderr}`)
+    assert.ok(init2.stdout.includes(`Config file exists: ${customCfg}`))
+    assert.ok(init2.stdout.includes('# custom-edit-marker'))
+    assert.equal(readFileSync(customCfg, 'utf8'), editedContent)
+
+    // 3. tamp settings --help prints customCfg
+    const settingsHelp = spawnSync(process.execPath, [cliPath, 'settings', '--help'], { encoding: 'utf8', env })
+    assert.equal(settingsHelp.status, 0, `tamp settings --help failed: ${settingsHelp.stderr}`)
+    assert.ok(settingsHelp.stdout.includes(`Writes to: ${customCfg}`))
+
+    // 4. tamp settings (non-TTY) prints customCfg in error
+    const settingsNonTty = spawnSync(process.execPath, [cliPath, 'settings'], { encoding: 'utf8', env })
+    assert.equal(settingsNonTty.status, 1)
+    assert.ok(settingsNonTty.stderr.includes(customCfg))
+
+    // 5. tamp help prints customCfg
+    const helpRes = spawnSync(process.execPath, [cliPath, 'help'], { encoding: 'utf8', env })
+    assert.equal(helpRes.status, 0, `tamp help failed: ${helpRes.stderr}`)
+    assert.ok(helpRes.stdout.includes(`Config: ${customCfg}`))
   })
 })

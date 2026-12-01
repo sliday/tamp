@@ -1,7 +1,7 @@
 # Tamp Feature Atlas
 
 Comprehensive map of all states, modes, entrypoints, stages, and surfaces in `@sliday/tamp` (`v0.9.1`).
-Last updated: 2026-12-01 (Cycle 17).
+Last updated: 2026-12-01 (Cycle 18).
 
 ---
 
@@ -9,9 +9,9 @@ Last updated: 2026-12-01 (Cycle 17).
 
 | Subcommand / Mode | Flags & Inputs | States / Transitions |
 |---|---|---|
-| Default (`tamp`) | TTY vs non-TTY, `-y`, `--no-interactive`, `--force`, `--level N\|alias`, `--preset NAME` (mutually exclusive with `--level`) | Non-TTY / `-y` → headless proxy; TTY → Ink TUI (`App.js`); invalid `--level`/`--preset` or conflict exits `2` |
-| `init` | `CONFIG_PATH` (`~/.config/tamp/config`) | Creates template if missing; prints existing config if present |
-| `settings` / `config` | `--help`, TTY required | Interactive Ink `LevelPicker` → writes `level=` or `TAMP_STAGES=` via `writeConfigField` |
+| Default (`tamp`) | TTY vs non-TTY, `-y`, `--no-interactive`, `--force`, `--level N\|alias`, `--preset NAME` (mutually exclusive with `--level`) | Non-TTY / `-y` → headless proxy; TTY → Ink TUI (`App.js`); missing/invalid `--level` or `--preset` or conflict exits `2` |
+| `init` | `resolveConfigPath()` (`TAMP_CONFIG` or `~/.config/tamp/config`) | Creates template (`0o700` dir / `0o600` file) if missing; prints existing config if present |
+| `settings` / `config` | `--help`, TTY required, `resolveConfigPath()` | Interactive Ink `LevelPicker` → writes `level=` or `TAMP_STAGES=` via regex-safe `writeConfigField` (`0o700`/`0o600`) |
 | `status` | `loadConfig().port` | Queries `/health` via bounded `fetchHealth` (64 KiB default cap, strict `normalizePort` validation, once-settled); prints version, active stages, requests, tokens saved, sidecar, `cacheHitRate`; exits `0` (running) / `1` (stopped) |
 | `stop` | `loadConfig().port` | `reconcileStalePidFile` (strict `normalizePort`, owner-only `0o700`/`0o600` PID files, PID-reuse `isTampProcess` check) → `SIGTERM` → poll 2s → `SIGKILL` (guarded) → `clearPidFile` |
 | `compress-config` | `--dry-run`, `--no-backup`, `<file...>` | Auto-detects strategy (`claude-rules`, `markdown`, `json`, `text`, `Object.hasOwn`-guarded) → zero-secret-egress guard strips outbound `textpress`/`llmlingua` when `redactText` detects secrets → async `compressBlock` (empty/NaN-safe) → `.bak` backup + overwrite |

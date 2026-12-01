@@ -101,22 +101,29 @@ export async function startSidecar({ env = process.env, configPath } = {}) {
   return null
 }
 
+export function resolveConfigPath(env = process.env) {
+  return (typeof env?.TAMP_CONFIG === 'string' && env.TAMP_CONFIG.trim())
+    ? env.TAMP_CONFIG.trim()
+    : CONFIG_PATH
+}
+
 // Write (or update) a single scalar field in the config file. Preserves
 // unrelated lines verbatim. Creates the file (seeded from CONFIG_TEMPLATE)
 // if missing. Shared by `init` and `settings` — the single writer.
-function writeConfigField(field, value) {
-  const dir = dirname(CONFIG_PATH)
-  mkdirSync(dir, { recursive: true })
+export function writeConfigField(field, value, configPath = resolveConfigPath()) {
+  const dir = dirname(configPath)
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
   const stringified = String(value)
   let body
-  if (existsSync(CONFIG_PATH)) {
-    body = readFileSync(CONFIG_PATH, 'utf8')
+  if (existsSync(configPath)) {
+    body = readFileSync(configPath, 'utf8')
   } else {
     body = CONFIG_TEMPLATE
   }
   const lines = body.split('\n')
-  const activeRe = new RegExp(`^\\s*${field}\\s*=`)
-  const commentedRe = new RegExp(`^\\s*#\\s*${field}\\s*=`)
+  const escapedField = String(field).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const activeRe = new RegExp(`^\\s*${escapedField}\\s*=`)
+  const commentedRe = new RegExp(`^\\s*#\\s*${escapedField}\\s*=`)
   let replaced = false
   for (let i = 0; i < lines.length; i++) {
     if (activeRe.test(lines[i])) {
@@ -138,7 +145,7 @@ function writeConfigField(field, value) {
     if (lines.length && lines[lines.length - 1] !== '') lines.push('')
     lines.push(`${field}=${stringified}`)
   }
-  writeFileSync(CONFIG_PATH, lines.join('\n'))
+  writeFileSync(configPath, lines.join('\n'), { mode: 0o600 })
 }
 
 export function formatStatusLines(health, port, version = VERSION, healthy = health !== null) {
@@ -255,8 +262,8 @@ function parseLevelFlag(argv = []) {
       break
     }
   }
-  if (!found || raw === undefined) return { level: null, error: null }
-  if (raw === '') {
+  if (!found) return { level: null, error: null }
+  if (raw === undefined || raw === '') {
     return { level: null, error: `[tamp] --level requires a value (1..9 or one of: ${validAliases})` }
   }
   if (/^-?\d+$/.test(raw)) {
@@ -303,14 +310,15 @@ const argvLevel = parsedFlags.level
 const argvPreset = parsedFlags.preset
 
 if (subcommand === 'init') {
-  const dir = dirname(CONFIG_PATH)
-  if (existsSync(CONFIG_PATH)) {
-    console.log(`Config file exists: ${CONFIG_PATH}\n`)
-    console.log(readFileSync(CONFIG_PATH, 'utf8'))
+  const configPath = resolveConfigPath()
+  const dir = dirname(configPath)
+  if (existsSync(configPath)) {
+    console.log(`Config file exists: ${configPath}\n`)
+    console.log(readFileSync(configPath, 'utf8'))
   } else {
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(CONFIG_PATH, CONFIG_TEMPLATE)
-    console.log(`Created config file: ${CONFIG_PATH}`)
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    writeFileSync(configPath, CONFIG_TEMPLATE, { mode: 0o600 })
+    console.log(`Created config file: ${configPath}`)
     console.log('Edit it to set your defaults. Environment variables still override.\n')
     console.log(CONFIG_TEMPLATE)
   }
@@ -318,10 +326,11 @@ if (subcommand === 'init') {
 }
 
 if (subcommand === 'settings' || subcommand === 'config') {
+  const configPath = resolveConfigPath()
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
     console.log(`Usage: tamp settings\n`)
     console.log('Interactive editor for compression level (1..9) and stages.')
-    console.log('Writes to: ' + CONFIG_PATH)
+    console.log('Writes to: ' + configPath)
     process.exit(0)
   }
 
@@ -329,7 +338,7 @@ if (subcommand === 'settings' || subcommand === 'config') {
   const envLevel = Number.isInteger(current.level) ? current.level : DEFAULT_LEVEL
 
   if (!process.stdin.isTTY) {
-    console.error('[tamp] settings requires an interactive terminal (TTY). Edit ' + CONFIG_PATH + ' directly.')
+    console.error('[tamp] settings requires an interactive terminal (TTY). Edit ' + configPath + ' directly.')
     process.exit(1)
   }
 
@@ -342,14 +351,14 @@ if (subcommand === 'settings' || subcommand === 'config') {
   const onSelect = (payload) => {
     try {
       if (payload.kind === 'level') {
-        writeConfigField('level', payload.level)
+        writeConfigField('level', payload.level, configPath)
         if (instance) instance.unmount()
-        console.log(`Saved level=${payload.level} to ${CONFIG_PATH}`)
+        console.log(`Saved level=${payload.level} to ${configPath}`)
         process.exit(0)
       } else if (payload.kind === 'stages') {
-        writeConfigField('TAMP_STAGES', payload.stages.join(','))
+        writeConfigField('TAMP_STAGES', payload.stages.join(','), configPath)
         if (instance) instance.unmount()
-        console.log(`Saved TAMP_STAGES=${payload.stages.join(',')} to ${CONFIG_PATH}`)
+        console.log(`Saved TAMP_STAGES=${payload.stages.join(',')} to ${configPath}`)
         process.exit(0)
       }
     } catch (err) {
@@ -608,7 +617,7 @@ if (subcommand === 'help' || subcommand === '--help' || subcommand === '-h' || p
   console.log('Options:')
   console.log('  --level N        Compression level 1..9 (or: conservative, balanced, aggressive, max)')
   console.log('  --preset NAME    Compression preset (conservative, balanced, aggressive, recommended)')
-  console.log(`\nConfig: ${CONFIG_PATH}`)
+  console.log(`\nConfig: ${resolveConfigPath()}`)
   process.exit(0)
 }
 

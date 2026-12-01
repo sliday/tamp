@@ -1,0 +1,63 @@
+{
+  "task_id": "cli-level-and-config-path",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified in bin/tamp.js:248-278 that parseLevelFlag separates `if (!found)` (L265) from `if (raw === undefined || raw === '')` (L266-268), returning `[tamp] --level requires a value (1..9 or one of: ${validAliases})`, while preserving numeric 1..9, LEVEL_ALIASES, invalid/prototype-key rejection, and --level/--preset conflict checks in parseCliFlags (L280-299). Confirmed via fresh `node --test test/cli-hardening.test.js` (25/25 pass)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified in bin/tamp.js:304-308 that main() runs parseCliFlags(process.argv.slice(2)) before subcommand/proxy startup, logs parsedFlags.error to stderr, and exits with code 2. Fresh `node --test test/cli-hardening.test.js` passed subprocess checks (test/cli-hardening.test.js:460-467) for `--level`, `-y --level`, and `--level=` exiting 2 with stderr matching `/--level/` and `/requires a value/`."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified bin/tamp.js:104-108 exports `resolveConfigPath(env = process.env)` returning trimmed non-empty string `env.TAMP_CONFIG` or falling back to `CONFIG_PATH`, matching config.js precedence. Fresh `node --test test/cli-hardening.test.js` passed unit assertions (test/cli-hardening.test.js:469-477) for custom, whitespace-padded, empty, whitespace-only, non-string, omitted, and null env inputs."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified bin/tamp.js:113-149 exports `writeConfigField(field, value, configPath = resolveConfigPath())` with regex metacharacter escaping (`escapedField` at L124-126), `mkdirSync(dir, { recursive: true, mode: 0o700 })` (L115), `writeFileSync(configPath, ..., { mode: 0o600 })` (L148), CONFIG_TEMPLATE seeding (L120-122), and active/commented/append lossless updates (L128-147). Fresh `node --test test/cli-hardening.test.js` passed unit tests (test/cli-hardening.test.js:479-525) including POSIX 0o700/0o600 checks and regex-special `foo.bar+baz` handling."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified `resolveConfigPath()` is wired through `tamp init` (bin/tamp.js:312-326, using 0o700/0o600 modes and non-destructive rerun), `tamp settings`/`config` (L328-377, across `--help`, non-TTY error, `writeConfigField` calls, and saved messages), and `tamp help` (L620, `Config: ${resolveConfigPath()}`), while `install-service` (L385-488) and `readStagesSetting` (L632-642) remain untouched. Confirmed via isolated-tmpdir subprocess tests in test/cli-hardening.test.js:527-568."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Inspected full `git diff test/cli-hardening.test.js` and file contents: all pre-existing tests (lines 32-398) remain untouched, and 6 new deterministic unit and isolated-tmpdir subprocess tests (lines 400-569) with mkdtempSync/afterEach cleanup cover every required scenario. Fresh `node --test test/cli-hardening.test.js` exited 0 (25/25 pass, 7 suites)."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Verified via `git branch --show-current` (`fix/cli-level-and-config-path`), `git status --short`, and `git diff --name-only` that tracked edits are strictly limited to `bin/tamp.js` and `test/cli-hardening.test.js` (plus `.agent/tasks/cli-level-and-config-path/`), using plain Node.js ESM JavaScript (`node --check` exited 0), zero new dependencies, minimal diff, and no `process.env.TAMP_STAGES` mutation."
+    },
+    {
+      "id": "AC8",
+      "status": "PASS",
+      "reason": "Freshly re-ran all verification gates with exit code 0: `node --check bin/tamp.js test/cli-hardening.test.js` (exit 0), `node --test test/cli-hardening.test.js` (exit 0, 25/25 pass), `npm test` (exit 0, 1083/1083 pass across 244 suites + bench/retrieval-eval.js PASS with 100.0% definition survival), and `node smoke.js` (exit 0, 6/6 smoke checks passed)."
+    }
+  ],
+  "commands_run": [
+    "ls -la .agent/tasks/cli-level-and-config-path/raw && git branch --show-current && git status --short && git diff --name-only",
+    "git diff bin/tamp.js test/cli-hardening.test.js",
+    "node --check bin/tamp.js test/cli-hardening.test.js",
+    "node --test test/cli-hardening.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/cli-level-and-config-path/spec.md",
+    ".agent/tasks/cli-level-and-config-path/evidence.md",
+    ".agent/tasks/cli-level-and-config-path/evidence.json",
+    ".agent/tasks/cli-level-and-config-path/raw/build.txt",
+    ".agent/tasks/cli-level-and-config-path/raw/lint.txt",
+    ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+    ".agent/tasks/cli-level-and-config-path/raw/test-integration.txt"
+  ]
+}
