@@ -1,0 +1,7 @@
+$ node --version
+v22.17.0
+
+$ node --check lib/stale-images.js compress.js test/stale-images.test.js
+(exit 0, no output)
+
+Build: N/A (plain Node.js ESM JavaScript, no build step or TypeScript compilation).
