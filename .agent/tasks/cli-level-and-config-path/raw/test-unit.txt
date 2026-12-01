@@ -1,0 +1,71 @@
+# Targeted CLI Hardening Unit & Subprocess Tests
+$ node --test test/cli-hardening.test.js
+(exit code 0)
+
+▶ App.js host binding hardening
+  ✔ passes proxyConfig.host to server.listen so interactive TUI binds loopback by default (0.313958ms)
+✔ App.js host binding hardening (0.636083ms)
+▶ Dashboard.js URL redaction
+  ✔ redacts query-string API keys in compressed log entries (0.494459ms)
+  ✔ redacts query-string API keys in passthrough/skipped log entries (0.059375ms)
+✔ Dashboard.js URL redaction (0.644375ms)
+▶ bin/tamp.js non-interactive stage resolution
+  ✔ respects TAMP_COMPRESSION_PRESET without mutating process.env.TAMP_STAGES (0.6145ms)
+  ✔ respects TAMP_LEVEL without mutating process.env.TAMP_STAGES (0.281292ms)
+  ✔ respects level= in config file without clobbering with DEFAULT_STAGES (1.253125ms)
+  ✔ strips llmlingua via overrides instead of mutating TAMP_STAGES when sidecar fails (1.409125ms)
+  ✔ passes llmLinguaUrl via overrides when sidecar starts (0.115125ms)
+  ✔ resolves --preset recommended non-interactively without starting sidecar or mutating process.env (0.690333ms)
+✔ bin/tamp.js non-interactive stage resolution (4.554333ms)
+▶ bin/tamp.js --preset flag parsing, validation, and subprocess CLI checks
+  ✔ parsePresetArgv accepts --preset NAME and --preset=NAME for all COMPRESSION_PRESETS keys (0.2205ms)
+  ✔ parsePresetArgv rejects missing, empty, unknown, and prototype-chain keys (0.108875ms)
+  ✔ parseCliFlags rejects mutually exclusive --level and --preset in any order/form (0.037333ms)
+  ✔ resolveInteractiveSeed maps anchored presets to envLevel and recommended to envStages Set (0.076958ms)
+  ✔ subprocess: tamp help / --help / -h exits 0 and documents --preset NAME (132.950667ms)
+  ✔ subprocess: invalid/missing/prototype-key --preset and --level + --preset conflict exit 2 with stderr (391.7855ms)
+✔ bin/tamp.js --preset flag parsing, validation, and subprocess CLI checks (525.26675ms)
+▶ bin/tamp.js status formatting and lifecycle guards
+  ✔ formats live health stats including cache hit rate when present (0.13825ms)
+  ✔ omits cache hit rate when usage.cacheHitRate is null (0.05725ms)
+  ✔ uses loadConfig().port in status and stop, and guards kill calls with isTampProcess (0.144167ms)
+✔ bin/tamp.js status formatting and lifecycle guards (0.390791ms)
+▶ sidecar/server.py hardening
+  ✔ uses FastAPI lifespan, sync compress endpoint, and 503 guard before model loads (0.867584ms)
+✔ sidecar/server.py hardening (0.8895ms)
+▶ bin/tamp.js --level validation and TAMP_CONFIG handling
+  ✔ parseCliFlags accepts 1..9 and all LEVEL_ALIASES keys (0.319042ms)
+  ✔ parseCliFlags rejects bare, empty, out-of-range, unknown, and prototype-chain --level values (0.09125ms)
+  ✔ subprocess: bare and empty --level exit 2 with error on stderr (130.709875ms)
+  ✔ resolveConfigPath honors TAMP_CONFIG, trims whitespace, and falls back to CONFIG_PATH (0.08875ms)
+  ✔ writeConfigField creates, uncomments, updates in place, appends, preserves lines, and escapes regex chars (1.959833ms)
+  ✔ subprocess: tamp init, settings --help, non-TTY settings, and help honor TAMP_CONFIG (220.348125ms)
+✔ bin/tamp.js --level validation and TAMP_CONFIG handling (353.604875ms)
+ℹ tests 25
+ℹ suites 7
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1159.17375
+
+# Full Repository Test Suite Summary
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+(exit code 0)
+
+ℹ tests 1083
+ℹ suites 244
+ℹ pass 1083
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5949.280459
+
+bm25-trim retrieval quality  (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

@@ -1,0 +1,10 @@
+# Build / Syntax Check Evidence
+# Date: 2026-12-01T12:09:30Z
+# Branch: fix/cli-level-and-config-path (HEAD: c06ae395775ad99005d5b440b2d719b6019ea4c2)
+# Project stack: Plain Node.js ESM JavaScript (no compilation/build step)
+
+$ node -v
+v22.17.0
+
+$ node --check bin/tamp.js test/cli-hardening.test.js
+(no output; exit code 0)

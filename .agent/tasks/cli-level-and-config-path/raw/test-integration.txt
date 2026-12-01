@@ -1,0 +1,46 @@
+# End-to-End Proxy Smoke Test
+$ node smoke.js
+(exit code 0)
+
+tamp smoke test (proxy :59131 -> echo :59130)
+
+Test 1: JSON minification
+  PASS compressed (minify or toon)
+  PASS shorter than original
+  PASS shorter than or equal to minified
+  method: toon
+  savings: 234 -> 164 chars (-29.9%)
+
+Test 2: TOON encoding for tabular data
+  PASS TOON is shorter than minified
+  PASS TOON is shorter than original
+  savings: 480 -> 187 chars (-61.0%)
+
+Test 3: Cache-safe mode (only latest message compressed)
+  PASS historical tool_result unchanged (cache-safe)
+  PASS latest tool_result compressed
+
+Test 4: Error results skipped
+  PASS error content unchanged
+
+Test 5: Non-JSON text passthrough
+  PASS text content unchanged
+
+Test 6: GET passthrough
+  PASS status 200
+  PASS response body passed through
+
+────────────────────────────────────────
+All checks passed!
+
+# Subprocess CLI Integration Checks (executed via node --test test/cli-hardening.test.js)
+1. Bare & empty --level validation (test/cli-hardening.test.js:460-467):
+   - `node bin/tamp.js --level` -> exit 2, stderr matches `/--level/` and `/requires a value/`
+   - `node bin/tamp.js -y --level` -> exit 2, stderr matches `/--level/` and `/requires a value/`
+   - `node bin/tamp.js --level=` -> exit 2, stderr matches `/--level/` and `/requires a value/`
+2. Isolated tmpdir TAMP_CONFIG subprocess checks (test/cli-hardening.test.js:527-568):
+   - `TAMP_CONFIG=<tmp>/custom-dir/custom.cfg HOME=<tmp>/home node bin/tamp.js init` -> exit 0, creates `<tmp>/custom-dir/custom.cfg` (dir mode 0o700, file mode 0o600 on non-win32), prints `Created config file: <tmp>/custom-dir/custom.cfg`, does not create `<tmp>/home/.config/tamp/config`.
+   - Second `TAMP_CONFIG=<tmp>/custom-dir/custom.cfg node bin/tamp.js init` -> exit 0, prints `Config file exists: <tmp>/custom-dir/custom.cfg` and preserves custom edits untouched.
+   - `TAMP_CONFIG=<tmp>/custom-dir/custom.cfg node bin/tamp.js settings --help` -> exit 0, prints `Writes to: <tmp>/custom-dir/custom.cfg`.
+   - Non-TTY `TAMP_CONFIG=<tmp>/custom-dir/custom.cfg node bin/tamp.js settings` -> exit 1, stderr includes `<tmp>/custom-dir/custom.cfg`.
+   - `TAMP_CONFIG=<tmp>/custom-dir/custom.cfg node bin/tamp.js help` -> exit 0, prints `Config: <tmp>/custom-dir/custom.cfg`.

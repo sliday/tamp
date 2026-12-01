@@ -1,0 +1,25 @@
+# Scope, Diff, and Dependency Hygiene Evidence
+# Date: 2026-12-01T12:09:30Z
+# Branch: fix/cli-level-and-config-path (not main)
+
+$ git status --short
+ M bin/tamp.js
+ M test/cli-hardening.test.js
+?? .agent/tasks/cli-level-and-config-path/
+
+$ git diff --name-only
+bin/tamp.js
+test/cli-hardening.test.js
+
+$ git diff --stat
+ bin/tamp.js                |  57 +++++++++------
+ test/cli-hardening.test.js | 178 ++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 209 insertions(+), 26 deletions(-)
+
+# Scope & Constraint Checks
+- Modified tracked files: strictly `bin/tamp.js` and `test/cli-hardening.test.js` (zero edits to `package.json`, `config.js`, `metadata.js`, `compress.js`, `index.js`, `bin/ui/*`, or `install-service`).
+- Language/runtime: Plain Node.js ESM JavaScript only (no TypeScript).
+- External dependencies added: 0.
+- Pre-existing tests in `test/cli-hardening.test.js` (lines 29-398): preserved completely untouched.
+- `process.env.TAMP_STAGES` mutation: none introduced.
+- Branch safety: working on `fix/cli-level-and-config-path`, never pushed or committed to `main`.

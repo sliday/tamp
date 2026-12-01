@@ -1,0 +1,189 @@
+{
+  "task_id": "cli-level-and-config-path",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "parseLevelFlag missing-value validation separates !found from raw === undefined || raw === '' and preserves existing --level flag parity.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "bin/tamp.js",
+          "lines": "248-299",
+          "summary": "parseLevelFlag separates !found from raw === undefined || raw === '' and returns the missing-value error; parseCliFlags preserves conflict and validation semantics."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Unit tests in test/cli-hardening.test.js:416-458 pass for 1..9, LEVEL_ALIASES, bare/empty --level, out-of-range, unknown, and prototype keys."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "CLI subprocesses for bare and empty --level exit 2 with an error matching /--level/ on stderr without starting the proxy or TUI.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "bin/tamp.js",
+          "lines": "304-308",
+          "summary": "main() checks parseCliFlags(process.argv.slice(2)) before subcommand dispatch, printing error to stderr and exiting 2."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-integration.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Subprocess tests in test/cli-hardening.test.js:460-467 verify --level, -y --level, and --level= exit 2 with stderr matching /--level/ and /requires a value/."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "bin/tamp.js exports resolveConfigPath(env = process.env) matching config.js TAMP_CONFIG precedence with whitespace trimming and CONFIG_PATH fallback.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "bin/tamp.js",
+          "lines": "104-108",
+          "summary": "Exported resolveConfigPath(env = process.env) returning trimmed non-empty string env.TAMP_CONFIG or CONFIG_PATH."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Unit test in test/cli-hardening.test.js:469-477 covers custom, padded, empty, whitespace-only, non-string, omitted, and null env."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "bin/tamp.js exports writeConfigField(field, value, configPath = resolveConfigPath()) with regex-escaped field matching, 0o700/0o600 creation modes, CONFIG_TEMPLATE seeding, and lossless updates.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "bin/tamp.js",
+          "lines": "113-149",
+          "summary": "Exported writeConfigField with escapedField regex construction, 0o700 directory mode, 0o600 file mode, CONFIG_TEMPLATE seeding, and in-place/uncomment/append update logic."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Unit test in test/cli-hardening.test.js:479-525 verifies creation modes (0o700/0o600 on non-win32), uncommenting, in-place update, appending, verbatim preservation, and regex metacharacter escaping."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "TAMP_CONFIG wired via resolveConfigPath() across tamp init (with 0o700/0o600), tamp settings (--help, non-TTY error, writeConfigField, saved logs), and tamp help, leaving install-service untouched.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "bin/tamp.js",
+          "lines": "312-377, 620",
+          "summary": "tamp init uses resolveConfigPath() with 0o700/0o600; tamp settings uses resolveConfigPath() across --help, non-TTY error, writeConfigField, and saved messages; tamp help prints Config: ${resolveConfigPath()}; install-service untouched."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-integration.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Subprocess tests in test/cli-hardening.test.js:527-568 verify TAMP_CONFIG honoring for init (create + rerun + default untouched), settings --help, non-TTY settings, and help."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "All pre-existing tests in test/cli-hardening.test.js preserved untouched, with new deterministic unit and isolated-tmpdir subprocess tests covering all required cases.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "test/cli-hardening.test.js",
+          "lines": "400-569",
+          "summary": "Appended 6 deterministic unit and isolated-tmpdir subprocess tests without modifying pre-existing tests (lines 29-398)."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+          "command": "node --test test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "25/25 tests pass across 7 suites with zero failures."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Strict scope (only bin/tamp.js and test/cli-hardening.test.js), plain Node.js ESM JavaScript, zero new external dependencies, minimal diff, no TAMP_STAGES mutation or push to main.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/lint.txt",
+          "command": "git diff --name-only && git diff --stat",
+          "exit_code": 0,
+          "summary": "Only bin/tamp.js and test/cli-hardening.test.js modified (209 insertions, 26 deletions); 0 new dependencies; branch fix/cli-level-and-config-path."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/build.txt",
+          "command": "node --check bin/tamp.js test/cli-hardening.test.js",
+          "exit_code": 0,
+          "summary": "Plain Node.js ESM syntax check passed under Node v22.17.0."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC8",
+      "text": "Full verification gate passes: node --test test/cli-hardening.test.js, npm test, and node smoke.js all exit 0 with zero failures.",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-unit.txt",
+          "command": "npm test",
+          "exit_code": 0,
+          "summary": "1083/1083 tests pass across 244 suites plus bench/retrieval-eval.js PASS (100.0% definition survival)."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/cli-level-and-config-path/raw/test-integration.txt",
+          "command": "node smoke.js",
+          "exit_code": 0,
+          "summary": "All 6 end-to-end proxy smoke checks passed."
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "bin/tamp.js",
+    "test/cli-hardening.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check bin/tamp.js test/cli-hardening.test.js",
+    "node --test test/cli-hardening.test.js",
+    "npm test",
+    "node smoke.js",
+    "git status --short",
+    "git diff --name-only"
+  ],
+  "known_gaps": []
+}
