@@ -14,17 +14,18 @@ const LINK_HEADER = [
   '</whitepaper.pdf>; rel="describedby"; type="application/pdf"'
 ].join(', ')
 
-const CONTENT_TYPE_OVERRIDES = {
+const CONTENT_TYPE_OVERRIDES = Object.freeze({
   '/robots.txt': 'text/plain; charset=utf-8',
   '/sitemap.xml': 'application/xml; charset=utf-8',
   '/index.md': 'text/markdown; charset=utf-8',
+  '/setup.sh': 'text/x-shellscript; charset=utf-8',
   '/.well-known/api-catalog': 'application/linkset+json; charset=utf-8',
   '/.well-known/agent-skills/index.json': 'application/json; charset=utf-8',
   '/.well-known/oauth-authorization-server': 'application/json; charset=utf-8',
   '/.well-known/openid-configuration': 'application/json; charset=utf-8',
   '/.well-known/oauth-protected-resource': 'application/json; charset=utf-8',
   '/.well-known/mcp/server-card.json': 'application/json; charset=utf-8'
-}
+})
 
 const BLOCKED = new Set(['/_worker.js', '/_headers', '/_redirects', '/_routes.json'])
 
@@ -40,7 +41,12 @@ export default {
     const path = url.pathname
     const accept = (request.headers.get('accept') || '').toLowerCase()
 
-    if (BLOCKED.has(path)) return new Response('Not Found', { status: 404 })
+    if (BLOCKED.has(path.toLowerCase())) {
+      const h = new Headers()
+      h.set('content-type', 'text/plain; charset=utf-8')
+      applyCommonHeaders(h)
+      return new Response('Not Found', { status: 404, headers: h })
+    }
 
     // Markdown negotiation for homepage
     if ((path === '/' || path === '/index.html') && accept.includes('text/markdown')) {
@@ -62,8 +68,9 @@ export default {
     const res = await env.ASSETS.fetch(request)
     const h = new Headers(res.headers)
 
-    const override = CONTENT_TYPE_OVERRIDES[path]
-    if (override) h.set('content-type', override)
+    if (res.ok && Object.hasOwn(CONTENT_TYPE_OVERRIDES, path)) {
+      h.set('content-type', CONTENT_TYPE_OVERRIDES[path])
+    }
 
     if (path === '/' || path === '/index.html') {
       h.set('link', LINK_HEADER)

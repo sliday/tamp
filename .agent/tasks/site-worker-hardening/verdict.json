@@ -1,0 +1,62 @@
+{
+  "task_id": "site-worker-hardening",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified site/_worker.js:30 defines BLOCKED with /_worker.js, /_headers, /_redirects, and /_routes.json, and site/_worker.js:44-49 checks BLOCKED.has(path.toLowerCase()) before env.ASSETS.fetch, returning 404 'Not Found' with content-type: text/plain; charset=utf-8 and applyCommonHeaders(h). Verified passing in test/docs.test.js:96-116 via `node --test test/docs.test.js`."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified site/_worker.js:17-28 wraps CONTENT_TYPE_OVERRIDES in Object.freeze(...), preserves all 9 existing entries verbatim, and adds '/setup.sh': 'text/x-shellscript; charset=utf-8'. Verified site/_worker.js:71-73 gates overrides on `res.ok && Object.hasOwn(CONTENT_TYPE_OVERRIDES, path)`, preserving upstream content-type on non-ok responses and prototype-key paths. Verified passing in test/docs.test.js:213-258 via `node --test test/docs.test.js`."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified site/_worker.js:52-66 preserves Accept: text/markdown negotiation on '/' and '/index.html' (fetching /index.md and returning 200 with text/markdown; charset=utf-8, x-markdown-tokens, vary: Accept, cache-control: public, max-age=3600, link: LINK_HEADER, and applyCommonHeaders) and falls back cleanly to env.ASSETS.fetch(request) at lines 68-82 when /index.md is non-ok. Verified passing in test/docs.test.js:118-187 via `node --test test/docs.test.js`."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified site/_worker.js:5-15 preserves LINK_HEADER verbatim and lines 68-82 preserve homepage link + vary: Accept headers on '/' and '/index.html' as well as static asset passthrough with status, statusText, body, headers, and applyCommonHeaders. Verified passing in test/docs.test.js:189-211 and 260-275 via `node --test test/docs.test.js`."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified via `git diff test/docs.test.js` that all 6 pre-existing tests (lines 10-72) are untouched and 7 new deterministic unit tests (lines 74-276) directly import ../site/_worker.js with mocked env.ASSETS.fetch covering blocked exact/mixed-case paths, Markdown negotiation + 404 fallback, HTML homepage headers, 200 vs 404 overrides, prototype-key paths, and static passthrough. All 13/13 tests passed in `node --test test/docs.test.js`."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Verified via `git branch --show-current` (fix/site-worker-hardening), `git status --short`, `git diff --name-only`, and `git diff site/_worker.js test/docs.test.js` that production/test changes are strictly limited to site/_worker.js and test/docs.test.js (plus pre-existing dirty .agent/todo-design-list.md and task artifacts under .agent/tasks/site-worker-hardening/). site/_worker.js is plain ESM with zero Node-only imports, package.json is untouched, and diffs are minimal."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Re-ran all verification commands directly against current code: `node --check site/_worker.js test/docs.test.js` exited 0; `node --test test/docs.test.js` exited 0 (13/13 pass); `npm test` exited 0 (1072/1072 pass across 243 suites + bench/retrieval-eval.js PASS); `node smoke.js` exited 0 (Tests 1-6 PASS)."
+    }
+  ],
+  "commands_run": [
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff site/_worker.js test/docs.test.js",
+    "node --check site/_worker.js test/docs.test.js",
+    "node --test test/docs.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/site-worker-hardening/spec.md",
+    ".agent/tasks/site-worker-hardening/evidence.md",
+    ".agent/tasks/site-worker-hardening/evidence.json",
+    ".agent/tasks/site-worker-hardening/raw/build.txt",
+    ".agent/tasks/site-worker-hardening/raw/lint.txt",
+    ".agent/tasks/site-worker-hardening/raw/test-unit.txt",
+    ".agent/tasks/site-worker-hardening/raw/test-integration.txt",
+    "site/_worker.js",
+    "test/docs.test.js"
+  ]
+}

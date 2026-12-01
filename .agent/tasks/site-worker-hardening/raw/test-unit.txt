@@ -1,0 +1,54 @@
+# Targeted Unit Tests — test/docs.test.js
+
+$ node --test test/docs.test.js
+Command exited with code 0.
+
+▶ docs and helper scripts
+  ✔ uses OPENAI_API_BASE consistently in user-facing shell guidance (2.202167ms)
+  ✔ suggests binding the llmlingua sidecar to localhost, not all interfaces (0.900625ms)
+  ✔ keeps test-live.sh on current TAMP naming and repo-relative paths (0.356792ms)
+  ✔ keeps setup.sh and site/setup.sh byte-identical with accurate install and env guidance (0.64575ms)
+  ✔ documents valid CLI invocation and /v1 OPENAI_API_BASE in site/index.md (0.320834ms)
+  ✔ keeps site/index.html WebMCP preset enum and Compression Presets synced (1.259416ms)
+✔ docs and helper scripts (6.715167ms)
+▶ site/_worker.js
+  ✔ blocks internal Pages files with 404, text/plain, common headers, and zero ASSETS calls (19.889459ms)
+  ✔ negotiates Markdown-for-Agents on / and /index.html when Accept includes text/markdown (1.972667ms)
+  ✔ falls back to HTML with Link, Vary, and common headers when /index.md returns 404 (4.033625ms)
+  ✔ adds Link, Vary, and common headers on HTML homepage / and /index.html (0.539667ms)
+  ✔ applies Content-Type overrides on 200 for /.well-known/* and /setup.sh, but not on 404 (0.638958ms)
+  ✔ handles prototype-key paths safely without throwing or mutating Content-Type (0.329209ms)
+  ✔ passes through regular static assets with common headers (0.735666ms)
+✔ site/_worker.js (28.417417ms)
+ℹ tests 13
+ℹ suites 2
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.7445
+
+# Full Test Suite Summary — npm test
+
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+
+Command exited with code 0.
+
+Unit test runner summary:
+ℹ tests 1072
+ℹ suites 243
+ℹ pass 1072
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8440.204167
+
+Retrieval benchmark summary (`node bench/retrieval-eval.js`, 15 fixtures, offline):
+MEAN NDCG@10: 0.441 -> 0.931
+MEAN Recall:  46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS

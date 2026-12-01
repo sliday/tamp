@@ -1,0 +1,9 @@
+# Build / Syntax Check — site-worker-hardening
+# Repo: /Users/stas/Playground/tamp (plain ESM JavaScript, no build step)
+
+$ node -v
+v22.17.0
+
+$ node --check site/_worker.js test/docs.test.js
+Command exited with code 0.
+(no output — valid ESM syntax for both files)
