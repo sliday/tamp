@@ -1,0 +1,207 @@
+{
+  "task_id": "rules-generator-hardening",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "Prototype-safe mode lookup & rule dispatch in generateOutputRules",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "generateOutputRules",
+          "lines": "137-141,176-182",
+          "summary": "Resolves mode via Object.hasOwn(OUTPUT_MODES, mode) to resolvedMode (default 'balanced'), reads OUTPUT_MODES[resolvedMode], and guards rules dispatch with Object.hasOwn(rules, resolvedMode)."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Test 'guards prototype-chain keys passed as mode' (test/rules-generator.test.js:196-213) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "Prototype-safe taskType lookup in generateOutputRules",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "generateOutputRules",
+          "lines": "147-167",
+          "summary": "Guards shouldCompressMap lookup with Object.hasOwn against own keys { safe, dangerous, complex } using resolvedMode === 'aggressive' for complex; conservative mode returns conservative rules regardless of taskType."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Test 'guards prototype-chain and unknown keys passed as taskType' (test/rules-generator.test.js:215-230) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "Prototype-safe agent and nested override lookup in generateOutputRules",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "generateOutputRules",
+          "lines": "142-152,169-173",
+          "summary": "Guards PER_AGENT_OVERRIDES lookup on agent and nested conservative/taskType override lookups with Object.hasOwn and typeof override === 'string'."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Test 'guards prototype-chain keys passed as agent and preserves valid overrides' (test/rules-generator.test.js:232-260) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "injectOutputRules no-op, empty-input, and append semantics",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "injectOutputRules",
+          "lines": "264-275,291-293",
+          "summary": "Returns existingContent untouched when rules is empty, returns trimmedRules + '\\n' for empty/whitespace-only input, and appends cleanly when no heading line matches /^## Token-Efficient Output[^\\r\\n]*/m."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Tests for no-op, empty/whitespace-only input, and append with inline prose mention (test/rules-generator.test.js:264-286) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "injectOutputRules lossless heading-scoped replacement",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "injectOutputRules",
+          "lines": "274-289",
+          "summary": "Matches heading start with /^## Token-Efficient Output[^\\r\\n]*/m, scans after the heading line for next level-1/2 heading with /\\r?\\n(?=#{1,2}(?:[ \\t]|\\r?$))/m without stopping on ###/#### subheadings, and preserves 100% of preceding and trailing sections."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Tests for start/middle/end replacement, multi-subsection ###/#### blocks without orphans, zero-body section, and CRLF endings (test/rules-generator.test.js:288-397) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "injectOutputRules idempotency",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "lib/rules-generator.js",
+          "symbol": "injectOutputRules",
+          "lines": "264-293",
+          "summary": "Joins replaced/appended sections with consistent newline boundaries so repeated calls are strictly byte-for-byte idempotent."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "node --test test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Test 'is byte-for-byte idempotent on repeat calls across modes, layouts, and transitions' (test/rules-generator.test.js:399-434) passed; 41/41 tests passed."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Deterministic unit tests and zero regressions",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "code",
+          "path": "test/rules-generator.test.js",
+          "lines": "10-435",
+          "summary": "All 29 pre-existing tests remain untouched; 12 new deterministic tests cover AC1-AC6."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "npm test",
+          "exit_code": 0,
+          "summary": "Full test suite passed: 1058/1058 tests across 242 suites passed plus bench/retrieval-eval.js PASS."
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC8",
+      "text": "Strict scope and verification gate",
+      "status": "PASS",
+      "proof": [
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/build.txt",
+          "command": "node --check lib/rules-generator.js test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Both modified ESM files pass Node v22.17.0 syntax check."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/lint.txt",
+          "command": "git diff --stat lib/rules-generator.js test/rules-generator.test.js",
+          "exit_code": 0,
+          "summary": "Production/test edits strictly scoped to lib/rules-generator.js and test/rules-generator.test.js (+291/-21), zero new external dependencies."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-unit.txt",
+          "command": "npm test",
+          "exit_code": 0,
+          "summary": "1058/1058 tests passed + bench/retrieval-eval.js PASS."
+        },
+        {
+          "type": "command",
+          "path": ".agent/tasks/rules-generator-hardening/raw/test-integration.txt",
+          "command": "node smoke.js",
+          "exit_code": 0,
+          "summary": "All 6 end-to-end proxy smoke checks passed."
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "lib/rules-generator.js",
+    "test/rules-generator.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check lib/rules-generator.js test/rules-generator.test.js",
+    "node --test test/rules-generator.test.js",
+    "npm test",
+    "node smoke.js",
+    "git diff --name-only"
+  ],
+  "known_gaps": []
+}

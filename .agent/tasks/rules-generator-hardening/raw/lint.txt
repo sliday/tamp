@@ -1,0 +1,37 @@
+# Scope, Diff, and Style / Dependency Check — rules-generator-hardening
+
+## git status --short
+$ git status --short
+ M .agent/todo-design-list.md
+ M lib/rules-generator.js
+ M test/rules-generator.test.js
+?? .agent/tasks/rules-generator-hardening/
+Exit code: 0
+
+## git diff --name-only
+$ git diff --name-only
+.agent/todo-design-list.md
+lib/rules-generator.js
+test/rules-generator.test.js
+Exit code: 0
+
+## git diff --stat
+$ git diff --stat
+ .agent/todo-design-list.md   |   9 +-
+ lib/rules-generator.js       |  64 +++++++----
+ test/rules-generator.test.js | 248 ++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 296 insertions(+), 25 deletions(-)
+Exit code: 0
+
+## git diff --stat (scoped task code files)
+$ git diff --stat lib/rules-generator.js test/rules-generator.test.js
+ lib/rules-generator.js       |  64 +++++++----
+ test/rules-generator.test.js | 248 ++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 291 insertions(+), 21 deletions(-)
+Exit code: 0
+
+## Scope & Zero-Dependency Summary
+- Production/test edits are strictly scoped to `lib/rules-generator.js` and `test/rules-generator.test.js`.
+- `.agent/todo-design-list.md` was already modified in the working tree prior to this task and was left untouched.
+- `package.json` and `package-lock.json` are untouched: zero new external dependencies introduced.
+- Plain Node.js ESM JavaScript matching existing file style (2-space indent, single quotes, no semicolons); all pre-existing exports, function signatures, and tests in `test/rules-generator.test.js` preserved untouched.

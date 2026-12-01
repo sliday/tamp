@@ -1,7 +1,7 @@
 # Tamp Feature Atlas
 
 Comprehensive map of all states, modes, entrypoints, stages, and surfaces in `@sliday/tamp` (`v0.9.1`).
-Last updated: 2026-12-01 (Cycle 13).
+Last updated: 2026-12-01 (Cycle 14).
 
 ---
 
@@ -77,7 +77,7 @@ Last updated: 2026-12-01 (Cycle 13).
 
 ### Pre-Stages (Always-On / Guardrails)
 - **Phase 5 Rehydration (`lib/disclosure.js`, `providers.js`)**: Expands model-quoted `<tamp-ref:v1:HASH:BYTES>` markers from `br-cache` across Anthropic text blocks and recursive `tool_use.input` object/array string leaves (cycle/depth-guarded, per-string idempotent, accurate applied counts; never scans untrusted `tool_result` bodies).
-- **Caveman Output Hint (`lib/rules-generator.js`)**: Appends task-type-aware (`safe` / `dangerous` / `complex`) + per-agent (`codex`, etc.) rules to the latest user message when `TAMP_OUTPUT_MODE != off`.
+- **Caveman Output Hint (`lib/rules-generator.js`)**: Appends task-type-aware (`safe` / `dangerous` / `complex`) + per-agent (`codex`, etc.) rules to the latest user message when `TAMP_OUTPUT_MODE != off` (`Object.hasOwn`-guarded `generateOutputRules` lookups; lossless, `###`-safe, byte-idempotent `injectOutputRules`).
 - **Protected Tool Exemption**: `AskUserQuestion` marked `skip: 'user-decision'` across all attributed providers.
 - **Replay Memo & History Stabilization (`lib/replay-memo.js`)**: Keys on `provider + conversationScope + path + toolId + sha256(raw)`. Replays older compressed turns byte-identically (validating referent hashes and `pxModels` allowlist); on miss, applies deterministic redaction only.
 - **Secret Redaction (`lib/redact.js`)**: Runs BEFORE every stage and external call (`TAMP_REDACT=true`, `mask` or `remove` mode). Covers AWS, GitHub, Anthropic, OpenAI, OpenRouter, Google, Slack, Stripe, npm, PyPI, HuggingFace, Groq, xAI, JWT, PEM, and `UPPER_SNAKE` assignments; idempotent on masked markers.
