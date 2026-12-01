@@ -1,0 +1,94 @@
+{
+  "task_id": "compress-neural-stage-guards",
+  "overall_status": "PASS",
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "text": "compressWithLLMLingua(text, config) validates typeof data?.text === 'string', data.text.trim().length > 0, and data.text.length < text.length, returning null otherwise while preserving return shape, SSRF loopback checks, and 5000 ms timeout.",
+      "status": "PASS",
+      "proof": [
+        "compress.js:681-712 (compressWithLLMLingua validates typeof data?.text === 'string', non-empty after trim, and strictly shorter than input at lines 703-707; loopback SSRF checks at 686-688 and 5000 ms timeout at 693-708 remain intact)",
+        "test/compress-hardening.test.js:226-275 (ephemeral 127.0.0.1 HTTP server tests empty, whitespace-only, numeric 12345, null, expanded, equal-length -> null, and strictly shorter -> valid llmlingua object)",
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass); raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC2",
+      "text": "compressWithFoundationModels(text, config) spawns with stdio: ['ignore', 'pipe', 'ignore'], caps raw stdout Buffer bytes at MAX_FM_STDOUT = 256 * 1024 with overflow flag, clearTimeout, SIGKILL, and immediate rejection/null return, and decodes clean output via Buffer.concat(chunks).toString('utf8').",
+      "status": "PASS",
+      "proof": [
+        "compress.js:714-807 (MAX_FM_STDOUT = 256 * 1024 at line 714; stdio: ['ignore', 'pipe', 'ignore'] at lines 754-756; Buffer chunk byte tracking, overflowed guard, clearTimeout, SIGKILL, and immediate reject at lines 760-806; Buffer.concat(chunks).toString('utf8') at line 795)",
+        "test/compress-hardening.test.js:280-334 (POSIX mock subprocess tests confirm >128 KiB stderr succeeds cleanly without deadlock and >256 KiB stdout aborts quickly and returns null)",
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass); raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "text": "compressWithFoundationModels(text, config) safely extracts string compressedText from response?.content or response?.compressedText and returns null if !compressedText.trim() || compressedText.length >= text.length * 0.9.",
+      "status": "PASS",
+      "proof": [
+        "compress.js:809-821 (typeof checks on response?.content and response?.compressedText at lines 809-811; !compressedText.trim() || compressedText.length >= text.length * 0.9 guard at line 812; exact foundation-models return shape preserved at lines 814-821)",
+        "test/compress-hardening.test.js:336-373 (verifies non-string content: 123 and whitespace-only content: '   ' both return null)",
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass); raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC4",
+      "text": "compressBlock(text, config) refreshes Map LRU recency on cache hit (delete + set) while keeping MAX_CACHE = 500 eviction, and configFingerprint(config) includes foundationModelsSystemPrompt when foundationModelsPath is set.",
+      "status": "PASS",
+      "proof": [
+        "compress.js:827-838 (configFingerprint includes `${config.foundationModelsPath}|${config.foundationModelsSystemPrompt || ''}` at lines 834-836)",
+        "compress.js:840-872 (compressBlock deletes and re-sets key on cache hit at lines 842-847; MAX_CACHE eviction preserved at lines 864-870)",
+        "test/compress-hardening.test.js:376-461 (verifies foundationModelsSystemPrompt isolation and LRU recency survival past MAX_CACHE = 500)",
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass); raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "text": "All pre-existing tests in test/compress-hardening.test.js remain untouched and passing, and deterministic unit, local HTTP server, and POSIX subprocess tests cover AC1-AC4 with proper cleanup and win32 skip flags.",
+      "status": "PASS",
+      "proof": [
+        "test/compress-hardening.test.js:1-224 untouched; lines 226-461 add 6 new subtests with 127.0.0.1 ephemeral servers closed in finally, mkdtempSync dirs removed in finally, and { skip: process.platform === 'win32' } on POSIX script tests",
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass, 10 suites, 0 fail, 0 skip); raw/test-unit.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC6",
+      "text": "Code edits are strictly scoped to compress.js and test/compress-hardening.test.js, plain Node.js ESM JS, zero new dependencies, minimal diff, no metadata.js/ladder/redaction changes, no commits or pushes to main.",
+      "status": "PASS",
+      "proof": [
+        "git diff --stat compress.js test/compress-hardening.test.js shows 2 files changed, 277 insertions(+), 11 deletions(-); raw/lint.txt",
+        "package.json, package-lock.json, and metadata.js untouched; node --check compress.js test/compress-hardening.test.js exited 0; raw/build.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC7",
+      "text": "Verification gate passes cleanly: node --test test/compress-hardening.test.js, npm test, and node smoke.js all exit 0.",
+      "status": "PASS",
+      "proof": [
+        "node --test test/compress-hardening.test.js exited 0 (13/13 pass); raw/test-unit.txt",
+        "npm test exited 0 (1089/1089 pass + bench/retrieval-eval.js PASS); raw/test-unit.txt",
+        "node smoke.js exited 0 (6/6 smoke checks pass); raw/test-integration.txt"
+      ],
+      "gaps": []
+    }
+  ],
+  "changed_files": [
+    "compress.js",
+    "test/compress-hardening.test.js"
+  ],
+  "commands_for_fresh_verifier": [
+    "node --check compress.js test/compress-hardening.test.js",
+    "git diff --stat compress.js test/compress-hardening.test.js",
+    "node --test test/compress-hardening.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "known_gaps": []
+}

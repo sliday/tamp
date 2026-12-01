@@ -1,0 +1,28 @@
+$ git status --short
+ M .agent/todo-design-list.md
+ M compress.js
+ M test/compress-hardening.test.js
+?? .agent/tasks/compress-neural-stage-guards/
+
+$ git diff --name-only
+.agent/todo-design-list.md
+compress.js
+test/compress-hardening.test.js
+
+$ git diff --stat compress.js test/compress-hardening.test.js
+ compress.js                     |  51 +++++++--
+ test/compress-hardening.test.js | 237 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 277 insertions(+), 11 deletions(-)
+
+$ git diff --stat
+ .agent/todo-design-list.md      |   5 +-
+ compress.js                     |  51 +++++++--
+ test/compress-hardening.test.js | 237 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 280 insertions(+), 13 deletions(-)
+
+Scope & hygiene summary:
+- Task code changes are strictly scoped to `compress.js` (+40/-11) and `test/compress-hardening.test.js` (+237/-0; all pre-existing tests untouched).
+- `.agent/todo-design-list.md` was already modified in the workspace prior to this task and was left untouched.
+- Zero new external dependencies (`package.json` and `package-lock.json` untouched).
+- `metadata.js`, the 1-9 stage ladder, and redaction ordering are untouched.
+- Plain Node.js ESM JavaScript; uses existing `safeCountTokens as countTokens` from `./lib/tokens.js`.

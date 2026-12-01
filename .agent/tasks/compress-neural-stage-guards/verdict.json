@@ -1,0 +1,63 @@
+{
+  "task_id": "compress-neural-stage-guards",
+  "overall_verdict": "PASS",
+  "criteria": [
+    {
+      "id": "AC1",
+      "status": "PASS",
+      "reason": "Verified compress.js:681-712: compressWithLLMLingua rejects non-string, empty/whitespace-only, equal-length, and expanded responses (typeof data?.text !== 'string' || data.text.trim().length === 0 || data.text.length >= text.length) with null while preserving the return object shape, isLoopbackUrl checks, and 5000 ms AbortController timeout. Confirmed by passing local HTTP server test in test/compress-hardening.test.js:226-275 via `node --test test/compress-hardening.test.js` (exit 0)."
+    },
+    {
+      "id": "AC2",
+      "status": "PASS",
+      "reason": "Verified compress.js:714-807: MAX_FM_STDOUT = 256 * 1024, spawn uses stdio: ['ignore', 'pipe', 'ignore'], stdout is accumulated as raw Buffer chunks with byte tracking (stdoutBytes += chunk.length), overflow sets overflowed = true, clears timer, sends SIGKILL, and rejects immediately (returning null) while guarding close/error handlers, and clean exit decodes with Buffer.concat(chunks).toString('utf8'). Existing 64 KiB argv guard, path checks, exit-code handling, and timeout remain intact. Confirmed by passing >128 KiB stderr and >256 KiB stdout tests in test/compress-hardening.test.js:280-334 via `node --test test/compress-hardening.test.js` (exit 0)."
+    },
+    {
+      "id": "AC3",
+      "status": "PASS",
+      "reason": "Verified compress.js:809-821: compressWithFoundationModels safely extracts string compressedText from response?.content or response?.compressedText, rejects !compressedText.trim() || compressedText.length >= text.length * 0.9 with null, and preserves the exact foundation-models return shape. Confirmed by passing non-string (123) and whitespace-only ('   ') tests in test/compress-hardening.test.js:336-373 via `node --test test/compress-hardening.test.js` (exit 0)."
+    },
+    {
+      "id": "AC4",
+      "status": "PASS",
+      "reason": "Verified compress.js:827-872: configFingerprint includes foundationModelsSystemPrompt when foundationModelsPath is set (lines 834-836), and compressBlock refreshes Map LRU recency on cache hit via cache.delete(key) + cache.set(key, hit) (lines 842-847) while retaining MAX_CACHE = 500 eviction (lines 864-870). Confirmed by passing prompt-isolation and 500-entry LRU survival tests in test/compress-hardening.test.js:376-461 via `node --test test/compress-hardening.test.js` (exit 0)."
+    },
+    {
+      "id": "AC5",
+      "status": "PASS",
+      "reason": "Verified via `git diff test/compress-hardening.test.js` that all 7 pre-existing tests (lines 1-224) are completely untouched (+237/-0), and 6 new deterministic tests (lines 226-461) cover AC1-AC4 using ephemeral 127.0.0.1 HTTP servers closed in finally, mkdtempSync temp dirs removed in finally, and { skip: process.platform === 'win32' } on POSIX script tests without exporting private internals. Re-executed `node --test test/compress-hardening.test.js`: 13/13 passed, 10 suites, 0 failed, 0 skipped (exit 0)."
+    },
+    {
+      "id": "AC6",
+      "status": "PASS",
+      "reason": "Verified via `git branch --show-current` (fix/compress-neural-stage-guards), `git status --short`, and `git diff --stat compress.js test/compress-hardening.test.js` (2 files changed, 277 insertions(+), 11 deletions(-)): only compress.js and test/compress-hardening.test.js changed among production/test files (alongside pre-existing .agent/todo-design-list.md and task artifacts). Plain Node.js ESM JS, zero new dependencies, metadata.js/ladder/redaction ordering untouched, safeCountTokens reused."
+    },
+    {
+      "id": "AC7",
+      "status": "PASS",
+      "reason": "Re-ran all verification commands cleanly: `node --check compress.js test/compress-hardening.test.js` (exit 0), `node --test test/compress-hardening.test.js` (exit 0, 13/13 pass), `npm test` (exit 0, 1089/1089 pass across 247 suites + bench/retrieval-eval.js PASS), and `node smoke.js` (exit 0, 6/6 smoke checks passed)."
+    }
+  ],
+  "commands_run": [
+    "git branch --show-current",
+    "git status --short",
+    "git diff --name-only",
+    "git diff compress.js test/compress-hardening.test.js",
+    "git diff --stat compress.js test/compress-hardening.test.js",
+    "node --check compress.js test/compress-hardening.test.js",
+    "node --test test/compress-hardening.test.js",
+    "npm test",
+    "node smoke.js"
+  ],
+  "artifacts_used": [
+    ".agent/tasks/compress-neural-stage-guards/spec.md",
+    ".agent/tasks/compress-neural-stage-guards/evidence.md",
+    ".agent/tasks/compress-neural-stage-guards/evidence.json",
+    ".agent/tasks/compress-neural-stage-guards/raw/build.txt",
+    ".agent/tasks/compress-neural-stage-guards/raw/lint.txt",
+    ".agent/tasks/compress-neural-stage-guards/raw/test-unit.txt",
+    ".agent/tasks/compress-neural-stage-guards/raw/test-integration.txt",
+    "compress.js",
+    "test/compress-hardening.test.js"
+  ]
+}
