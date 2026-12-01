@@ -104,6 +104,115 @@ describe('code-chunks — brace detector', () => {
     const blocks = detectBlocks(lines, { path: 'x.js' })
     assert.deepEqual(blocks, [], `expected no blocks, got ${JSON.stringify(blocks)}`)
   })
+
+  it('ignores unmatched braces inside multiline backtick templates', () => {
+    const lines = [
+      'function render() {',
+      '  const tpl = `first {',
+      '    unmatched } and {',
+      '    another { brace',
+      '    closing } here`',
+      '  return tpl',
+      '}',
+    ]
+    const blocks = detectBlocks(lines, { path: 'x.js' })
+    assert.deepEqual(blocks, [{ headerLine: 0, startLine: 1, endLine: 5, closeLine: 6 }])
+  })
+
+  it('ignores comments and quotes inside multiline backtick templates across multiple blocks (JS and Go)', () => {
+    const jsLines = [
+      'function first() {',
+      '  const msg = `line one /* unclosed',
+      "    // comment-like 'single' and \"double\"",
+      '    still inside template { }',
+      '  `',
+      '  return msg',
+      '}',
+      '',
+      'function second() {',
+      '  return 42',
+      '}',
+    ]
+    const jsBlocks = detectBlocks(jsLines, { path: 'x.js' })
+    assert.deepEqual(jsBlocks, [
+      { headerLine: 0, startLine: 1, endLine: 5, closeLine: 6 },
+      { headerLine: 8, startLine: 9, endLine: 9, closeLine: 10 },
+    ])
+
+    const goLines = [
+      'func first() string {',
+      '\ts := `raw block /* not a comment',
+      '\t// also not a comment "quote" \'q\'',
+      '\tunmatched } and { inside raw',
+      '\t`',
+      '\treturn s',
+      '}',
+      '',
+      'func second() int {',
+      '\treturn 1',
+      '}',
+    ]
+    const goBlocks = detectBlocks(goLines, { path: 'x.go' })
+    assert.deepEqual(goBlocks, [
+      { headerLine: 0, startLine: 1, endLine: 5, closeLine: 6 },
+      { headerLine: 8, startLine: 9, endLine: 9, closeLine: 10 },
+    ])
+  })
+
+  it('keeps backtick string state through escaped backticks and resets escape at EOL', () => {
+    const escapedLines = [
+      'function render() {',
+      '  const s = `start \\` still inside {',
+      '    /* still inside \\` and }',
+      '    end`',
+      '  return s',
+      '}',
+    ]
+    assert.deepEqual(
+      detectBlocks(escapedLines, { path: 'x.js' }),
+      [{ headerLine: 0, startLine: 1, endLine: 4, closeLine: 5 }]
+    )
+
+    const trailingBackslashLines = [
+      'function f() {',
+      '  const s = `line ends \\',
+      '`',
+      '  return s',
+      '}',
+    ]
+    assert.deepEqual(
+      detectBlocks(trailingBackslashLines, { path: 'x.js' }),
+      [{ headerLine: 0, startLine: 1, endLine: 3, closeLine: 4 }]
+    )
+  })
+
+  it('returns null when a backtick template literal is unclosed at EOF', () => {
+    const lines = [
+      'function f() {',
+      '  return 1',
+      '}',
+      'const s = `unclosed',
+      'still unclosed',
+    ]
+    assert.equal(detectBlocks(lines, { path: 'x.js' }), null)
+  })
+
+  it('resets stray single and double quotes at EOL without swallowing subsequent blocks', () => {
+    const lines = [
+      'function f() {',
+      '  const a = "stray double',
+      "  const b = 'stray single",
+      '  if (ok) {',
+      '    return 1',
+      '  }',
+      '}',
+    ]
+    const blocks = detectBlocks(lines, { path: 'x.js' })
+    assert.deepEqual(blocks, [
+      { headerLine: 3, startLine: 4, endLine: 4, closeLine: 5 },
+      { headerLine: 0, startLine: 1, endLine: 5, closeLine: 6 },
+    ])
+  })
 })
 
 describe('code-chunks — indent detector', () => {

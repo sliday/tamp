@@ -1,0 +1,56 @@
+$ node --test test/code-chunks.test.js
+▶ code-chunks — language selection
+  ✔ maps extensions to detectors (0.30175ms)
+  ✔ sniffs braces and indentation when no path is available (0.330541ms)
+  ✔ returns null on prose and short bodies (0.062916ms)
+✔ code-chunks — language selection (1.071291ms)
+▶ code-chunks — brace detector
+  ✔ finds nested block ranges with header and closer (0.229167ms)
+  ✔ ignores braces inside strings and comments (0.054875ms)
+  ✔ returns null when braces do not balance (0.038625ms)
+  ✔ skips same-line and empty-body braces (0.315333ms)
+  ✔ ignores unmatched braces inside multiline backtick templates (0.203083ms)
+  ✔ ignores comments and quotes inside multiline backtick templates across multiple blocks (JS and Go) (0.196584ms)
+  ✔ keeps backtick string state through escaped backticks and resets escape at EOL (0.164667ms)
+  ✔ returns null when a backtick template literal is unclosed at EOF (0.037167ms)
+  ✔ resets stray single and double quotes at EOL without swallowing subsequent blocks (0.034083ms)
+✔ code-chunks — brace detector (1.772625ms)
+▶ code-chunks — indent detector
+  ✔ finds def and class bodies by indentation (0.152834ms)
+  ✔ does not let blank lines close a block (0.035792ms)
+✔ code-chunks — indent detector (0.221875ms)
+▶ code-chunks — buildStructure
+  ✔ maps each line to its innermost enclosing header (0.117625ms)
+  ✔ keeps every closer when one line opens two blocks (0.083334ms)
+  ✔ fills parent in one sweep, not by painting spans (3.252541ms)
+  ✔ returns empty maps when there are no blocks (0.086584ms)
+✔ code-chunks — buildStructure (3.612625ms)
+▶ code-chunks — indentWidth
+  ✔ counts leading spaces and tabs (0.04675ms)
+✔ code-chunks — indentWidth (0.186167ms)
+ℹ tests 19
+ℹ suites 5
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.571334
+
+$ npm test
+> @sliday/tamp@0.9.1 test
+> node --test test/*.test.js && node bench/retrieval-eval.js
+
+ℹ tests 1094
+ℹ suites 247
+ℹ pass 1094
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+bm25-trim retrieval quality (15 fixtures, offline)
+MEAN NDCG@10: 0.441 -> 0.931 | MEAN Recall: 46.7% -> 100.0%
+definition survival at 4096-token budget: 100.0%
+PASS
+(exit 0)
